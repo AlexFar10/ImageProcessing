@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Noise removal · Image Processing Lab</title>
+  <link rel="stylesheet" href="css/style.css?v=20261116">
+</head>
+<body data-page="noise">
+<main>
+  <h1>Noise and noise removal</h1>
+  <div id="image-bar"></div>
+
+  <!-- ============ Noise and how bad it is: above the tabs ============ -->
+  <div class="intro" id="noise-intro">
+    <h2 style="margin-top:0">Noise: an image plus garbage</h2>
+    <p class="story"><span class="term" data-term="noise">Noise</span> is garbage added to every pixel: the noisy image is the clean image plus noise.
+      It comes from the sensor (low light, heat) and from the transmission (interference). Removing it means guessing the clean image back from the noisy one.</p>
+    <p class="story">How bad is it? Two numbers. <span class="term" data-term="mse">MSE</span>: square each error and take the average
+      (squares, so plus and minus do not cancel; lower is better). <span class="term" data-term="snr">SNR</span>: the strength of the image against the strength of the noise, in decibels (higher is cleaner; every +10 dB means the noise is 10 times weaker).</p>
+    <div id="d-mse"></div>
+    <p class="tech"><code>mse = np.mean((noisy - clean) ** 2)</code> · <code>snr = 10 * np.log10(np.mean(clean ** 2) / mse)</code>. On this page we also use a simple score: the average difference to the clean sign (lower is better).</p>
+
+    <h2>Demo: add noise, read its histogram</h2>
+    <p class="look"><b>What to look for:</b> each kind of noise has its own histogram shape. The red box is a flat part of the sign: its spread is the strength of the noise.</p>
+    <div class="controls">
+      <label><input type="radio" name="nz-kind" value="gaussian" checked> Gaussian</label>
+      <label><input type="radio" name="nz-kind" value="uniform"> uniform</label>
+      <label><input type="radio" name="nz-kind" value="saltpepper"> salt and pepper</label>
+      <label><input type="radio" name="nz-kind" value="rayleigh"> Rayleigh</label>
+      <label><input type="radio" name="nz-kind" value="exponential"> exponential</label>
+      <label>how strong <input type="range" id="nz-strength" min="0" max="50" value="25"> <b id="nz-strength-val"></b></label>
+    </div>
+    <div class="grid-2">
+      <figure class="figure"><canvas id="nz-img"></canvas><figcaption>the clean sign + noise</figcaption></figure>
+      <figure class="figure"><canvas id="nz-hist" style="background:var(--surface);border:1px solid var(--border);border-radius:8px"></canvas><figcaption>histogram of the noise (noisy − clean)</figcaption></figure>
+    </div>
+    <p class="live" id="nz-live"></p>
+
+    <h2>Which filter for which noise?</h2>
+    <p class="story">Random noise hits every pixel differently: filter the pixels. Periodic noise is a pattern that repeats: filter the spectrum.</p>
+    <div class="table-scroll"><table class="tools">
+      <thead><tr><th>noise</th><th>use</th><th>avoid</th></tr></thead>
+      <tbody>
+        <tr><td>Gaussian, uniform</td><td>arithmetic mean, adaptive</td><td>min, max</td></tr>
+        <tr><td>salt and pepper</td><td>median (adaptive median if heavy)</td><td>mean</td></tr>
+        <tr><td>salt only / pepper only</td><td>contraharmonic, Q &lt; 0 / Q &gt; 0 (or min / max)</td><td>the wrong sign of Q</td></tr>
+        <tr><td>mixed</td><td>median or alpha-trimmed</td><td>geometric</td></tr>
+        <tr><td>periodic (stripes)</td><td>notch in the spectrum</td><td>blur, median</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <!-- ============ 1. Mean filters ============ -->
+  <section class="part" id="mean" data-title="Mean filters">
+    <p class="story">A <span class="term" data-term="mean-filter">mean filter</span> replaces each pixel with an average of its neighbours. There is more than one way to average:
+      the <b>arithmetic</b> mean (a plain blur), the <b>geometric</b> mean (multiply, then root), the <b>harmonic</b> mean.
+      They all calm Gaussian noise, and they all smear dots and edges.</p>
+    <p class="story">The <span class="term" data-term="contraharmonic">contraharmonic</span> mean leans to one side, with a knob Q.
+      Q &gt; 0 leans bright: it removes pepper (black dots). Q &lt; 0 leans dark: it removes salt (white dots). The wrong sign makes the dots grow.</p>
+    <div id="d-means"></div>
+    <p class="tech">contraharmonic: <code>cv2.blur(x ** (Q + 1), (3, 3)) / cv2.blur(x ** Q, (3, 3)) - 1</code>, with <code>x = g + 1</code>. Q = 0 is the arithmetic mean, Q = −1 the harmonic mean.</p>
+
+    <h2>Demo: mean filters</h2>
+    <p class="look"><b>What to look for:</b> try noise_gauss.png, then noise_salt.png and noise_pepper.png with the contraharmonic. Watch the score.</p>
+    <div class="controls">
+      <label><input type="radio" name="mf-kind" value="arithmetic" checked> arithmetic</label>
+      <label><input type="radio" name="mf-kind" value="geometric"> geometric</label>
+      <label><input type="radio" name="mf-kind" value="harmonic"> harmonic</label>
+      <label><input type="radio" name="mf-kind" value="contra"> contraharmonic</label>
+      <label id="mf-q-label">Q <input type="range" id="mf-q" min="-2" max="2" step="0.5" value="1.5"> <b id="mf-q-val"></b></label>
+    </div>
+    <div class="grid-2">
+      <figure class="figure"><canvas id="mf-src"></canvas><figcaption>your image</figcaption></figure>
+      <figure class="figure"><canvas id="mf-dst"></canvas><figcaption id="mf-cap"></figcaption></figure>
+    </div>
+    <p class="live" id="mf-live"></p>
+
+    <div id="ex-mean"></div>
+    <div class="quiz">
+      <p class="q">A contraharmonic filter with Q &gt; 0 removes…</p>
+      <div class="choices">
+        <button type="button" data-correct>pepper (black dots)</button>
+        <button type="button">salt (white dots)</button>
+        <button type="button">both at once</button>
+      </div>
+      <p class="explain" hidden>Q &gt; 0 leans toward the bright neighbours, so the black dots disappear (and white dots would grow).</p>
+    </div>
+  </section>
+
+  <!-- ============ 2. Order-statistic ============ -->
+  <section class="part" id="order" data-title="Order-statistic">
+    <p class="story">An <span class="term" data-term="order-statistic">order-statistic</span> filter sorts the neighbours and picks one of them.
+      A dot is always at one end of the sorted list, never in the middle. So the <span class="term" data-term="median-filter">median</span> (the middle one) removes dots and keeps edges sharp.</p>
+    <div id="d-sorted"></div>
+    <p class="story">Min takes the darkest neighbour (removes salt), max the brightest (removes pepper): use them only when the dots are all of one kind.
+      Midpoint averages min and max (for uniform noise). Alpha-trimmed drops the extremes and averages the rest: good for mixed noise.</p>
+    <p class="tech"><code>cv2.medianBlur(g, 3)</code> · min: <code>cv2.erode(g, np.ones((3, 3), np.uint8))</code> · max: <code>cv2.dilate(g, np.ones((3, 3), np.uint8))</code>.</p>
+
+    <h2>Demo: sort, then pick</h2>
+    <p class="look"><b>What to look for:</b> try noise_saltpepper.png and noise_mixed.png. The median beats the mean on dots.</p>
+    <div class="controls">
+      <label><input type="radio" name="of-kind" value="median" checked> median</label>
+      <label><input type="radio" name="of-kind" value="min"> min</label>
+      <label><input type="radio" name="of-kind" value="max"> max</label>
+      <label><input type="radio" name="of-kind" value="midpoint"> midpoint</label>
+      <label><input type="radio" name="of-kind" value="alpha"> alpha-trimmed</label>
+      <label><input type="radio" name="of-size" value="3" checked> 3 × 3</label>
+      <label><input type="radio" name="of-size" value="5"> 5 × 5</label>
+    </div>
+    <div class="grid-2">
+      <figure class="figure"><canvas id="of-src"></canvas><figcaption>your image</figcaption></figure>
+      <figure class="figure"><canvas id="of-dst"></canvas><figcaption id="of-cap"></figcaption></figure>
+    </div>
+    <p class="live" id="of-live"></p>
+
+    <div id="ex-order"></div>
+    <div class="quiz">
+      <p class="q">Why does the median remove a single white dot?</p>
+      <div class="choices">
+        <button type="button" data-correct>the dot ends up at one end of the sorted list, never in the middle</button>
+        <button type="button">the median averages it away</button>
+        <button type="button">the median makes every pixel darker</button>
+      </div>
+      <p class="explain" hidden>Sorting puts 255 last; the middle of the list is one of the normal neighbours.</p>
+    </div>
+  </section>
+
+  <!-- ============ 3. Adaptive ============ -->
+  <section class="part" id="adaptive" data-title="Adaptive">
+    <p class="story">An <span class="term" data-term="adaptive-filter">adaptive filter</span> looks before it filters, and changes its strength from pixel to pixel.
+      In a flat area there is only noise, so it blurs hard. On an edge there is real detail, so it leaves the pixel alone.
+      It needs the strength of the noise: measure it on a flat patch.</p>
+    <div id="d-adaptive"></div>
+    <p class="tech">out = x − min(noise_var / local_var, 1) · (x − local_mean), on a 7 × 7 window.</p>
+    <p class="story">The <b>adaptive median</b> does the same for dots: start with a small window; if its median is itself a dot (the min or the max), grow the window.
+      Then keep the pixel if it is not a dot, else use the median.</p>
+
+    <h2>Demo: look before you filter</h2>
+    <p class="look"><b>What to look for:</b> on noise_gauss.png compare the 7 × 7 mean with the adaptive filter: the letters stay sharper.
+      On noise_saltpepper.png compare the median with the adaptive median.</p>
+    <div class="controls">
+      <label><input type="radio" name="af-kind" value="mean7" checked> mean 7 × 7</label>
+      <label><input type="radio" name="af-kind" value="local"> adaptive 7 × 7</label>
+      <label><input type="radio" name="af-kind" value="median7"> median 7 × 7</label>
+      <label><input type="radio" name="af-kind" value="amedian"> adaptive median (up to 7 × 7)</label>
+    </div>
+    <div class="grid-2">
+      <figure class="figure"><canvas id="af-src"></canvas><figcaption>your image (red box: the flat patch)</figcaption></figure>
+      <figure class="figure"><canvas id="af-dst"></canvas><figcaption id="af-cap"></figcaption></figure>
+    </div>
+    <p class="live" id="af-live"></p>
+
+    <div id="ex-adaptive"></div>
+    <div class="quiz">
+      <p class="q">In a flat area, the adaptive filter gives about…</p>
+      <div class="choices">
+        <button type="button" data-correct>the local mean</button>
+        <button type="button">the noisy pixel itself</button>
+        <button type="button">0</button>
+      </div>
+      <p class="explain" hidden>There the local spread is just the noise, so noise_var / local_var ≈ 1 and the output is the local mean.</p>
+    </div>
+  </section>
+
+  <!-- ============ 4. Periodic ============ -->
+  <section class="part" id="periodic" data-title="Periodic">
+    <p class="story"><span class="term" data-term="periodic-noise">Periodic noise</span> is a pattern that repeats, like stripes from electrical interference.
+      In the spectrum it is just two bright dots. Delete only the dots (<b>notch reject</b>) and the stripes go.
+      Keep only the dots (<b>notch pass</b>) and you get the stripe pattern itself. A blur or a median cannot do this: they see only pixels.</p>
+    <div id="d-notch"></div>
+    <p class="tech">The stripes repeat every 8 pixels: 320 / 8 = 40 times across, so the dots are at column 160 ± 40 of the shifted spectrum: <code>F[118:123, 118:123] = 0</code>, <code>F[118:123, 198:203] = 0</code>.</p>
+
+    <h2>Demo: notch</h2>
+    <p class="look"><b>What to look for:</b> notch reject removes the stripes and keeps the letters; notch pass shows only the stripes; the median barely helps.</p>
+    <div class="controls">
+      <label><input type="radio" name="pf-kind" value="reject" checked> notch reject (delete the dots)</label>
+      <label><input type="radio" name="pf-kind" value="pass"> notch pass (keep only the dots)</label>
+      <label><input type="radio" name="pf-kind" value="median"> median 5 × 5</label>
+    </div>
+    <div class="grid-3">
+      <figure class="figure"><canvas id="pf-src"></canvas><figcaption>sign_stripes.png</figcaption></figure>
+      <figure class="figure"><canvas id="pf-spec" class="spectrum"></canvas><figcaption>spectrum × mask</figcaption></figure>
+      <figure class="figure"><canvas id="pf-dst"></canvas><figcaption id="pf-cap"></figcaption></figure>
+    </div>
+    <p class="live" id="pf-live"></p>
+
+    <div id="ex-periodic"></div>
+    <div class="quiz">
+      <p class="q">Keeping only the two dots (notch pass) gives…</p>
+      <div class="choices">
+        <button type="button" data-correct>the stripe pattern by itself</button>
+        <button type="button">the clean image</button>
+        <button type="button">a blurred image</button>
+      </div>
+      <p class="explain" hidden>The dots are the stripe layer; with everything else deleted, only the stripes are left.</p>
+    </div>
+  </section>
+</main>
+<script src="js/test-image.js?v=20261116"></script>
+<script src="js/noise-images.js?v=20261116"></script>
+<script src="js/glossary-data.js?v=20261116"></script>
+<script src="js/core.js?v=20261116"></script>
+<script src="js/games.js?v=20261116"></script>
+<script src="js/filter.js?v=20261116"></script>
+<script src="js/fft.js?v=20261116"></script>
+<script src="js/noise.js?v=20261116"></script>
+<script src="js/diagram.js?v=20261116"></script>
+<script src="js/pages/noise.js?v=20261116"></script>
+</body>
+</html>

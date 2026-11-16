@@ -115,3 +115,29 @@ for name, mask in [("sign_noisy", low30), ("sign_stripes", dots), ("scan_damaged
     print(name, score(img), score(freq_filter(img, mask)))
 print(round(float(freq_filter(sign, 1 - low30)[200, 260])))
 
+print("== Section 8 (noise removal exercises) ==")
+clean8 = cv2.imread(os.path.join(folder, "sign.png"), cv2.IMREAD_GRAYSCALE).astype(np.float64)
+
+
+def read8(name):
+    return cv2.imread(os.path.join(folder, name + ".png"), cv2.IMREAD_GRAYSCALE)
+
+
+def score8(a):
+    return round(float(np.abs(np.clip(np.asarray(a, np.float64), 0, 255) - clean8).mean()), 1)
+
+
+xp = read8("noise_pepper").astype(np.float64) + 1
+print(score8(read8("noise_pepper")), score8(cv2.blur(xp ** 2.5, (3, 3)) / cv2.blur(xp ** 1.5, (3, 3)) - 1))
+sp = read8("noise_saltpepper")
+print(score8(sp), score8(cv2.medianBlur(sp, 3)), score8(cv2.erode(read8("noise_salt"), np.ones((3, 3), np.uint8))))
+xg = read8("noise_gauss").astype(np.float64)
+mu = cv2.blur(xg, (7, 7))
+out = xg - np.minimum(xg[20:48, 25:120].var() / (cv2.blur(xg * xg, (7, 7)) - mu * mu), 1) * (xg - mu)
+print(score8(mu), score8(out))
+st = read8("sign_stripes").astype(np.float64)
+F = np.fft.fftshift(np.fft.fft2(st))
+F[118:123, 118:123] = 0
+F[118:123, 198:203] = 0
+print(score8(st), score8(np.fft.ifft2(np.fft.ifftshift(F)).real))
+

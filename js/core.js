@@ -27,6 +27,7 @@ IP.SECTIONS = [
   { id: 'binarization', file: 'binarization.html', short: 'Binarization', title: 'Binarization' },
   { id: 'spatial', file: 'spatial.html', short: 'Spatial filtering', title: 'Spatial filtering' },
   { id: 'frequency', file: 'frequency.html', short: 'Frequency filtering', title: 'Frequency filtering' },
+  { id: 'noise', file: 'noise.html', short: 'Noise removal', title: 'Noise and noise removal' },
   { id: 'glossary', file: 'glossary.html', short: 'Glossary', title: 'Glossary' }
 ];
 

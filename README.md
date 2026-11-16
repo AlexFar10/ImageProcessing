@@ -1,7 +1,7 @@
 # Image Processing Lab – interactive site
 
 A small website for the Image Processing lab (2nd year). Students learn the first labs, histograms
-binarization spatial and frequency filtering by playing with images and Python/OpenCV code.
+binarization spatial and frequency filtering and noise removal by playing with images and Python/OpenCV code.
 
 Plain HTML, CSS and JavaScript. No frameworks, no build step, no server, no external libraries,
 no tracking. It works on GitHub Pages and when `index.html` is opened straight from the folder.
@@ -23,6 +23,7 @@ binarization.html     5. Binarization (lab: histograms and binarization)
 spatial.html          6. Spatial filtering (lab 5): the kernel and a step-by-step demo on top, then tabs Borders, Blur, Edges, Sharpening
 kernel.html, edges.html  old addresses, they only redirect to spatial.html
 frequency.html        7. Frequency filtering (lab 6): layers and the spectrum on top, then tabs Lowpass, Highpass, Stripes, Fix the scan
+noise.html            8. Noise and noise removal (lab 7): noise, MSE / SNR and the filter map on top, then tabs Mean filters, Order-statistic, Adaptive, Periodic
 glossary.html         Glossary (built from js/glossary-data.js)
 
 css/style.css         all styles; light and dark colors are variables at the top
@@ -35,6 +36,8 @@ js/filter.js          spatial filtering for section 6: correlation, borders, box
 js/diagram.js         helpers that draw the SVG illustrations of sections 6-7
 js/fft.js             the Fourier transform (any image size), masks, spectrum pictures for section 7
 js/frequency-images.js the sign images as text (generated, do not edit)
+js/noise.js           noise and the noise filters of section 8 (mean, order-statistic, adaptive), MSE, SNR
+js/noise-images.js    the noisy sign images as text (generated, do not edit)
 js/pages/*.js         the demos and games of each section
 
 images/landscape.png  the test image used by the site and the Python exercises
@@ -44,6 +47,8 @@ tools/make_test_image.py   draws landscape.png and regenerates js/test-image.js
 tools/make_filter_images.py makes noisy.png and edges.png and regenerates js/filter-images.js
 images/sign*.png, images/scan_damaged.png  the cafe sign: clean, noisy, striped, both (section 7)
 tools/make_frequency_images.py makes the sign images and regenerates js/frequency-images.js
+images/noise_*.png    the sign with Gaussian, salt and pepper, salt, pepper and mixed noise (section 8)
+tools/make_noise_images.py makes the noise_*.png images and regenerates js/noise-images.js
 tools/check_expected.py    prints what every exercise solution prints (to check the site)
 ```
 

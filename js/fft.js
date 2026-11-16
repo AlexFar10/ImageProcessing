@@ -135,6 +135,7 @@ FFT.score = function (out, clean) {
 FFT.images = {};          // name -> gray image
 var fftWaiting = [];
 (function () {
+  if (typeof FREQUENCY_IMAGES === 'undefined') { fftWaiting = null; return; }   // a page without these images
   var names = Object.keys(FREQUENCY_IMAGES), colors = {};
   Promise.all(names.map(function (name) {
     return IP.decode(FREQUENCY_IMAGES[name]).then(function (bmp) {
