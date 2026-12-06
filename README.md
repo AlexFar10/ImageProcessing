@@ -24,7 +24,7 @@ spatial.html          6. Spatial filtering (lab 5): the kernel and a step-by-ste
 kernel.html, edges.html  old addresses, they only redirect to spatial.html
 frequency.html        7. Frequency filtering (lab 6): layers and the spectrum on top, then tabs Lowpass, Highpass, Stripes, Fix the scan
 noise.html            8. Noise and noise removal (lab 7): noise, MSE / SNR and the filter map on top, then tabs Mean filters, Order-statistic, Adaptive, Periodic
-morphology.html       9. Morphology (lab 8): the kernel and the 90-minute plan on top, then tabs Erode and dilate, Open and close, Fill holes and outline, Gray images, Cheat sheet
+morphology.html       9. Morphology (lab 8): the kernel on top, then tabs Erode and dilate, Open and close, Fill holes and outline, Gray images, Cheat sheet
 glossary.html         Glossary (built from js/glossary-data.js)
 
 css/style.css         all styles; light and dark colors are variables at the top
