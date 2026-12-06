@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Morphology · Image Processing Lab</title>
+  <link rel="stylesheet" href="css/style.css?v=20261206">
+</head>
+<body data-page="morphology">
+<main>
+  <h1>Morphological image processing</h1>
+
+  <!-- ============ The idea: above the tabs ============ -->
+  <div class="intro" id="morph-intro">
+    <h2 style="margin-top:0">Clean up shapes</h2>
+    <p class="story">A <span class="term" data-term="mask">mask</span> is a black-and-white image: white pixels are the objects, black pixels are the background.
+      Real masks are never clean: white specks in the background, holes inside objects, cracks that cut one object in two.
+      <span class="term" data-term="morphology">Morphology</span> fixes this with one small tool: a <span class="term" data-term="kernel">kernel</span>, a little window (for example 5 × 5) that slides over the mask.</p>
+    <div class="grid-2">
+      <figure class="figure"><canvas id="m-raw"></canvas><figcaption>morph_dirty_mask.png</figcaption></figure>
+      <div>
+        <p class="live" id="m-raw-live"></p>
+        <p class="story">Goal of this lab: turn this mask into exactly 4 clean shapes, then work on a mask of cells with holes.</p>
+      </div>
+    </div>
+
+    <h2>Which tool for which problem?</h2>
+    <div class="table-scroll"><table class="tools">
+      <thead><tr><th>problem</th><th>use</th></tr></thead>
+      <tbody>
+        <tr><td>white specks in the background</td><td>opening</td></tr>
+        <tr><td>small black holes or cracks inside a shape</td><td>closing</td></tr>
+        <tr><td>big holes inside a shape</td><td>fill holes (flood fill from the corner)</td></tr>
+        <tr><td>only the outline of a shape</td><td>erode, then subtract</td></tr>
+      </tbody>
+    </table></div>
+    <p class="story">Rule of thumb for the kernel size: bigger than the junk, smaller than what you want to keep.</p>
+  </div>
+
+  <!-- ============ 1. Erode and dilate ============ -->
+  <section class="part" id="erode" data-title="Erode and dilate">
+    <p class="story"><span class="term" data-term="erosion">Erosion</span> makes every white shape smaller: a pixel stays white only if the whole kernel fits inside white.
+      Specks smaller than the kernel disappear.
+      <span class="term" data-term="dilation">Dilation</span> does the opposite: every white shape grows, specks become blobs and cracks get thinner.</p>
+    <div id="d-erode"></div>
+    <p class="tech"><code>kernel = np.ones((5, 5), np.uint8)</code> · <code>eroded = cv2.erode(mask, kernel)</code> · <code>dilated = cv2.dilate(mask, kernel)</code></p>
+
+    <h2>Demo: erode and dilate</h2>
+    <p class="look"><b>What to look for:</b> at size 5 the specks are gone, but the shapes are smaller too. At size 25 the real shapes start to fall apart.</p>
+    <div class="controls">
+      <label><input type="radio" name="em-op" value="erode" checked> erode</label>
+      <label><input type="radio" name="em-op" value="dilate"> dilate</label>
+      <label><input type="radio" name="em-shape" value="square" checked> square kernel</label>
+      <label><input type="radio" name="em-shape" value="circle"> round kernel</label>
+      <label>size <input type="range" id="em-size" min="1" max="31" step="2" value="5"> <b id="em-size-val"></b></label>
+    </div>
+    <div class="code"><pre id="em-code"></pre></div>
+    <div class="grid-2">
+      <figure class="figure"><canvas id="em-src"></canvas><figcaption>mask</figcaption></figure>
+      <figure class="figure"><canvas id="em-dst"></canvas><figcaption id="em-cap"></figcaption></figure>
+    </div>
+    <p class="live" id="em-live"></p>
+
+    <div id="ex-erode"></div>
+    <div class="quiz">
+      <p class="q">You erode with a 5 × 5 kernel. A white speck of 3 × 3 pixels…</p>
+      <div class="choices">
+        <button type="button" data-correct>disappears</button>
+        <button type="button">gets bigger</button>
+        <button type="button">stays the same</button>
+      </div>
+      <p class="explain" hidden>The kernel does not fit inside the speck, so none of its pixels stay white.</p>
+    </div>
+  </section>
+
+  <!-- ============ 2. Open and close ============ -->
+  <section class="part" id="openclose" data-title="Open and close">
+    <p class="story">Erosion kills the specks, but it shrinks everything. Fix: grow it back.
+      <span class="term" data-term="opening">Opening</span> is erode, then dilate: the specks are gone and the big shapes get their size back.
+      <span class="term" data-term="closing">Closing</span> is dilate, then erode: small holes and cracks are filled, and the shapes keep their size.
+      To clean a mask, use opening, then closing.</p>
+    <div id="d-openclose"></div>
+    <p class="tech"><code>kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))</code> (a round kernel) · <code>cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)</code> · <code>cv2.MORPH_CLOSE</code> for closing.</p>
+
+    <h2>Demo: open and close</h2>
+    <p class="look"><b>What to look for:</b> opening alone leaves the crack in the circle. Closing alone leaves the specks. Both together give 4 shapes. Try a size that is too big.</p>
+    <div class="controls">
+      <label><input type="radio" name="oc-op" value="open" checked> opening</label>
+      <label><input type="radio" name="oc-op" value="close"> closing</label>
+      <label><input type="radio" name="oc-op" value="both"> opening, then closing</label>
+      <label>size <input type="range" id="oc-size" min="1" max="41" step="2" value="5"> <b id="oc-size-val"></b></label>
+    </div>
+    <div class="code"><pre id="oc-code"></pre></div>
+    <div class="grid-2">
+      <figure class="figure"><canvas id="oc-src"></canvas><figcaption>mask</figcaption></figure>
+      <figure class="figure"><canvas id="oc-dst"></canvas><figcaption id="oc-cap"></figcaption></figure>
+    </div>
+    <p class="live" id="oc-live"></p>
+
+    <div id="ex-openclose"></div>
+    <div class="quiz">
+      <p class="q">Which one removes white specks and keeps the big shapes at their size?</p>
+      <div class="choices">
+        <button type="button" data-correct>opening</button>
+        <button type="button">erosion alone</button>
+        <button type="button">closing</button>
+      </div>
+      <p class="explain" hidden>Erosion alone also shrinks the shapes, and closing keeps the specks. Opening erodes, then grows the survivors back.</p>
+    </div>
+  </section>
+
+  <!-- ============ 3. Fill holes and outline ============ -->
+  <section class="part" id="fill" data-title="Fill holes and outline">
+    <p class="story">Closing fills small holes, but the holes in these cells are too big for a sensible kernel.
+      Trick: the background outside touches the corner of the image. Start in the corner and paint all the background you can reach.
+      The black that is left is inside a shape: it is a hole. Make it white.</p>
+    <div id="d-fill"></div>
+    <p class="story">For the <b>outline</b>: erode the shape, then subtract it from the original. Only the border pixels are left.</p>
+    <p class="tech"><code>cv2.floodFill(inverted, flood_mask, (0, 0), 0)</code> · <code>outline = cv2.subtract(filled, cv2.erode(filled, kernel))</code> · thick outline: <code>cv2.morphologyEx(filled, cv2.MORPH_GRADIENT, kernel)</code></p>
+
+    <h2>Demo: holes and outline</h2>
+    <p class="look"><b>What to look for:</b> the 18 holes disappear, then only the borders are left. Compare the thin and the thick outline.</p>
+    <div class="controls">
+      <label><input type="radio" name="fh-op" value="original" checked> original</label>
+      <label><input type="radio" name="fh-op" value="filled"> holes filled</label>
+      <label><input type="radio" name="fh-op" value="thin"> thin outline</label>
+      <label><input type="radio" name="fh-op" value="thick"> thick outline</label>
+    </div>
+    <div class="code"><pre id="fh-code"></pre></div>
+    <div class="grid-2">
+      <figure class="figure"><canvas id="fh-src"></canvas><figcaption>morph_cells_mask.png</figcaption></figure>
+      <figure class="figure"><canvas id="fh-dst"></canvas><figcaption id="fh-cap"></figcaption></figure>
+    </div>
+    <p class="live" id="fh-live"></p>
+
+    <div id="ex-fill"></div>
+    <div class="quiz">
+      <p class="q">Why start the flood fill at the corner (0, 0)?</p>
+      <div class="choices">
+        <button type="button" data-correct>the corner is background outside every shape</button>
+        <button type="button">the corner is always white</button>
+        <button type="button">it is the fastest place to start</button>
+      </div>
+      <p class="explain" hidden>From the corner you reach all the outside background, and never a hole, because a hole is closed in by white.</p>
+    </div>
+  </section>
+</main>
+<script src="js/test-image.js?v=20261206"></script>
+<script src="js/glossary-data.js?v=20261206"></script>
+<script src="js/core.js?v=20261206"></script>
+<script src="js/games.js?v=20261206"></script>
+<script src="js/morphology-images.js?v=20261206"></script>
+<script src="js/morphology.js?v=20261206"></script>
+<script src="js/diagram.js?v=20261206"></script>
+<script src="js/pages/morphology.js?v=20261206"></script>
+</body>
+</html>

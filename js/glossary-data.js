@@ -3,6 +3,18 @@
 // where: the page (and part of it) where the term is explained.
 
 var GLOSSARY = {
+  'morphology': { term: 'Morphology', where: 'morphology.html',
+    short: 'Cleaning up shapes in a black-and-white mask with a small kernel: erode, dilate, open, close.' },
+  'mask': { term: 'Mask', where: 'morphology.html',
+    short: 'A black-and-white image: white pixels are the objects, black pixels are the background.' },
+  'erosion': { term: 'Erosion', where: 'morphology.html#erode',
+    short: 'Makes white shapes smaller: a pixel stays white only if the whole kernel fits inside white (cv2.erode).' },
+  'dilation': { term: 'Dilation', where: 'morphology.html#erode',
+    short: 'Makes white shapes bigger: a pixel turns white if the kernel touches any white (cv2.dilate).' },
+  'opening': { term: 'Opening', where: 'morphology.html#openclose',
+    short: 'Erode, then dilate: removes white specks and keeps the big shapes at their size.' },
+  'closing': { term: 'Closing', where: 'morphology.html#openclose',
+    short: 'Dilate, then erode: fills small holes and cracks and keeps the shapes at their size.' },
   'noise': { term: 'Noise', where: 'noise.html',
     short: 'Garbage added to the pixels by the sensor or the transmission: noisy image = clean image + noise.' },
   'mse': { term: 'MSE (mean square error)', where: 'noise.html',
