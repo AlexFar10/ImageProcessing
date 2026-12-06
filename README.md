@@ -24,7 +24,7 @@ spatial.html          6. Spatial filtering (lab 5): the kernel and a step-by-ste
 kernel.html, edges.html  old addresses, they only redirect to spatial.html
 frequency.html        7. Frequency filtering (lab 6): layers and the spectrum on top, then tabs Lowpass, Highpass, Stripes, Fix the scan
 noise.html            8. Noise and noise removal (lab 7): noise, MSE / SNR and the filter map on top, then tabs Mean filters, Order-statistic, Adaptive, Periodic
-morphology.html       9. Morphology (lab 8): the kernel and the 90-minute plan on top, then tabs Erode and dilate, Open and close, Fill holes and outline, Gray images, Top-hat and black-hat, Count the rice, Cheat sheet
+morphology.html       9. Morphology (lab 8): the kernel and the 90-minute plan on top, then tabs Erode and dilate, Open and close, Fill holes and outline, Gray images, Cheat sheet
 glossary.html         Glossary (built from js/glossary-data.js)
 
 css/style.css         all styles; light and dark colors are variables at the top
@@ -38,7 +38,7 @@ js/diagram.js         helpers that draw the SVG illustrations of sections 6-7
 js/fft.js             the Fourier transform (any image size), masks, spectrum pictures for section 7
 js/frequency-images.js the sign images as text (generated, do not edit)
 js/noise.js           noise and the noise filters of section 8 (mean, order-statistic, adaptive), MSE, SNR
-js/morphology.js       erode, dilate, open, close, gray versions, top-hat, black-hat, Otsu, objects and areas, fill holes (copies OpenCV)
+js/morphology.js       erode, dilate, open, close, gray versions, top-hat, black-hat, Otsu, objects and areas, fill holes (copies OpenCV; top-hat and Otsu are ready for a later tab)
 js/morph-anim.js      the step by step animations (kernel slides, flood fill)
 js/morphology-images.js the masks and photos of section 9 as text (generated, do not edit)
 js/noise-images.js    the noisy sign images as text (generated, do not edit)
@@ -52,7 +52,7 @@ tools/make_filter_images.py makes noisy.png and edges.png and regenerates js/fil
 images/sign*.png, images/scan_damaged.png  the cafe sign: clean, noisy, striped, both (section 7)
 tools/make_frequency_images.py makes the sign images and regenerates js/frequency-images.js
 images/noise_*.png    the sign with Gaussian, salt and pepper, salt, pepper and mixed noise (section 8)
-images/morph_*.png    the masks and photos of section 9: dirty mask, cells, noisy gray (and clean), document with shadow, rice grains, morph_text
+images/morph_*.png    the masks and photos of section 9: dirty mask, cells, noisy gray (and clean), morph_text; morph_document.png and morph_grains.png are kept for a later tab but not used yet
 tools/make_morphology_images.py embeds them as js/morphology-images.js
 tools/make_noise_images.py makes the noise_*.png images and regenerates js/noise-images.js
 tools/check_expected.py    prints what every exercise solution prints (to check the site)

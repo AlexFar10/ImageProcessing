@@ -176,16 +176,3 @@ def error9(a):
 
 
 print(round(error9(noisy9), 1), round(error9(smooth9), 2), round(error9(cv2.medianBlur(noisy9, 3)), 2))
-doc9 = cv2.imread(os.path.join(folder, "morph_document.png"), cv2.IMREAD_GRAYSCALE)
-bh9 = cv2.morphologyEx(doc9, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25)))
-text9 = cv2.threshold(bh9, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
-rect9 = lambda w, h: cv2.getStructuringElement(cv2.MORPH_RECT, (w, h))
-print(count_objects(text9), count_objects(cv2.dilate(text9, rect9(15, 5))), count_objects(cv2.dilate(text9, rect9(120, 5))))
-rice9 = cv2.imread(os.path.join(folder, "morph_grains.png"), cv2.IMREAD_GRAYSCALE)
-top9 = cv2.morphologyEx(rice9, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (51, 51)))
-grain9 = cv2.threshold(top9, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
-ell3b = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-grain9 = cv2.morphologyEx(cv2.morphologyEx(grain9, cv2.MORPH_OPEN, ell3b), cv2.MORPH_CLOSE, ell3b)
-count9, _, stats9, _ = cv2.connectedComponentsWithStats(grain9)
-areas9 = stats9[1:, cv2.CC_STAT_AREA]
-print(count9 - 1, int(sum(max(1, round(a / np.median(areas9))) for a in areas9)))

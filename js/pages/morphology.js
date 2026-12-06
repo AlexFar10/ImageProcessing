@@ -1,5 +1,5 @@
-// Section 9: morphological image processing. On top: the dirty mask, the kernel, the plan. Then seven tabs:
-// erode and dilate, open and close, fill holes and outline, gray images, top-hat and black-hat, count the rice, cheat sheet.
+// Section 9: morphological image processing. On top: the dirty mask, the kernel, the plan. Then five tabs:
+// erode and dilate, open and close, fill holes and outline, gray images, cheat sheet.
 // The operations are in morphology.js (they copy OpenCV), the animations in morph-anim.js, the drawing helpers in diagram.js.
 
 var D = Diagram;
@@ -140,12 +140,12 @@ Games.fillBlanks(byId('ex-erode'), {
     { answer: 'erode', options: ['erode', 'dilate', 'blur'], hint: 'Erosion makes white shapes smaller: cv2.erode.' },
     '(mask, ', { answer: 'kernel', options: ['kernel', '5', 'mask'], hint: 'Give it the 5 × 5 kernel made above.' },
     ')\ndilated = cv2.', { answer: 'dilate', options: ['dilate', 'erode', 'add'], hint: 'Dilation makes white shapes bigger: cv2.dilate.' },
-    '(mask, kernel)\nprint(count_objects(mask), count_objects(eroded))             # prints ',
-    { answer: '66 5', options: ['66 5', '66 66', '5 66'], hint: 'Erosion removes the specks, so the count drops from 66 to 5 (the 4 shapes, with the circle cut in two by its crack).' },
-    '\nprint(cv2.countNonZero(mask), cv2.countNonZero(dilated))   # prints ',
-    { answer: '61159 68653', options: ['61159 68653', '61159 53642', '68653 61159'], hint: 'Dilation adds white pixels, so the second number is bigger. (53642 is the area after erosion.)' }
+    '(mask, kernel)\nprint(count_objects(eroded))             # prints ',
+    { answer: '5', options: ['27', '5', '14', '41'], hint: 'Run the code to find out. Erosion removes the specks, so far fewer objects are left than before.' },
+    '\nprint(cv2.countNonZero(dilated))   # white pixels after dilation, prints ',
+    { answer: '68653', options: ['64207', '72918', '68653', '59384'], hint: 'Run the code to find out. Dilation adds white pixels to the mask.' }
   ],
-  explain: 'Erosion takes 66 objects down to 5. Dilation adds white pixels: 61159 → 68653. Change 5 to 3 and to 25 and run again.',
+  explain: 'Erosion takes the 66 objects of the mask down to 5. Dilation grows the white area from 61159 to 68653 pixels. Change 5 to 3 and to 25 and run again.',
   onCorrect: function (out) {
     var k = Morph.kernel('rect', 5), m = Masks.dirty;
     out.append(IP.el('div', { class: 'grid-3' }, IP.figure(m, 'mask'), IP.figure(Morph.erode(m, k), 'eroded'), IP.figure(Morph.dilate(m, k), 'dilated')));
@@ -161,7 +161,7 @@ Games.fillBlanks(byId('ex-openclose'), {
     ', kernel)\nclosed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)\ncleaned = cv2.morphologyEx(',
     { answer: 'opened', options: ['mask', 'opened', 'closed'], hint: 'First open (no specks), then close that result.' },
     ', cv2.MORPH_CLOSE, kernel)\nprint(count_objects(opened), count_objects(closed), count_objects(cleaned))   # prints ',
-    { answer: '5 65 4', options: ['5 65 4', '4 65 5', '66 66 4'], hint: 'Opening leaves the crack (5). Closing leaves the specks (65). Both: the 4 real shapes.' }
+    { answer: '5 65 4', options: ['11 38 9', '5 65 4', '19 52 3', '7 41 16'], hint: 'Run the code to find out. Think about what each one fixes and what it leaves.' }
   ],
   explain: 'Opening: 5 objects (specks gone, crack left). Closing: 65 (crack filled, specks left). Opening, then closing: 4.',
   onCorrect: function (out) {
@@ -178,9 +178,9 @@ Games.fillBlanks(byId('ex-fill'), {
     { answer: '0', options: ['0', '255', '1'], hint: 'Paint the outside background black (0): only the holes stay white.' },
     ')\nfilled = cv2.bitwise_or(', { answer: 'cells', options: ['cells', 'inverted', 'flood_mask'], hint: 'Add the holes (left in inverted) to the original cells.' },
     ', inverted)\nprint(cv2.countNonZero(filled) - cv2.countNonZero(cells))   # prints ',
-    { answer: '5326', options: ['5326', '74155', '0'], hint: 'It prints how many white pixels were added: the holes. (74155 is the white area of filled.)' },
+    { answer: '5326', options: ['4180', '5326', '7912', '2764'], hint: 'Run the code to find out. It prints how many white pixels were added: the holes.' },
     '\n\noutline = cv2.subtract(filled, cv2.', { answer: 'erode', options: ['erode', 'dilate', 'bitwise_not'], hint: 'Shrink the cells, then subtract: the rim is what the erosion took away.' },
-    '(filled, np.ones((3, 3), np.uint8)))\nprint(cv2.countNonZero(outline))   # prints ', { answer: '3676', options: ['3676', '74155', '0'], hint: 'Only the 1-pixel rim of each cell is left, a few thousand pixels.' }
+    '(filled, np.ones((3, 3), np.uint8)))\nprint(cv2.countNonZero(outline))   # prints ', { answer: '3676', options: ['2954', '5120', '3676', '4388'], hint: 'Run the code to find out. Only the 1-pixel rim of each cell is left.' }
   ],
   explain: 'The flood fill paints the outside, so what stays white in inverted are the holes: 5326 pixels. Filled minus eroded leaves a rim of 3676 pixels.',
   onCorrect: function (out) {
@@ -193,6 +193,12 @@ Games.fillBlanks(byId('ex-fill'), {
    Helpers for the new parts
    ===================================================================== */
 var cache = {};
+// Wrong answers that look as likely as the right one: different sizes, none of them a number from the page
+function decoys(n) {
+  var raw = [Math.round(n * 2.3) + 9, Math.round(n * 0.6) + 7, Math.round(n * 4.1) + 14], out = [];
+  raw.forEach(function (v) { while (v === n || out.indexOf(v) >= 0) v += 3; out.push(v); });
+  return out;
+}
 // Compute something heavy once per key
 function memo(key, make) { return key in cache ? cache[key] : (cache[key] = make()); }
 function ellipse(size) { return Morph.kernel('ellipse', size); }
@@ -205,25 +211,6 @@ function pairOf(out, a, ta, b, tb) { out.append(IP.el('div', { class: 'grid-2' }
 function cleanMask(mask, openSize, closeSize, closeFirst) {
   var o = ellipse(openSize), c = ellipse(closeSize);
   return closeFirst ? Morph.open(Morph.close(mask, c), o) : Morph.close(Morph.open(mask, o), c);
-}
-// The grain mask of the rice pipeline for a top-hat size
-function riceMask(size) {
-  return memo('rice-mask-' + size, function () {
-    var top = memo('rice-top-' + size, function () { return Morph.topHat(Masks.grains, ellipse(size)); });
-    var mask = Morph.otsuMask(top);
-    return Morph.close(Morph.open(mask, ellipse(3)), ellipse(3));
-  });
-}
-function riceCount(size) {
-  var areas = Morph.objectAreas(riceMask(size));
-  return { objects: areas.length, median: Morph.median(areas), estimate: Morph.estimate(areas) };
-}
-// The text mask of the page: black-hat, then Otsu
-function textMask(size) {
-  return memo('text-' + size, function () {
-    var bh = memo('bh-' + size, function () { return Morph.blackHat(Masks.document, ellipse(size)); });
-    return Morph.otsuMask(bh);
-  });
 }
 function grayOpenClose(img, size) {
   var k = ellipse(size);
@@ -291,16 +278,16 @@ whenReady(function () {
       var mask = Masks.dirty;
       function round(size, explain) {
         var eroded = Morph.erode(mask, Morph.kernel('rect', size)), n = Morph.countObjects(eroded);
-        var wrong = [66, 5, 18, 17, 4].filter(function (v) { return v !== n; });
+        var wrong = decoys(n);
         return Games.pickRound({
           code: 'kernel = np.ones((' + size + ', ' + size + '), np.uint8)\neroded = cv2.erode(mask, kernel)\nprint(count_objects(eroded))',
-          question: 'The mask has 66 objects. What does this print?', explain: explain,
-          reveal: function (out) { pairOf(out, mask, 'mask: 66 objects', eroded, 'eroded ' + size + ' × ' + size + ': ' + n + ' objects'); }
-        }, [String(n)].concat(Games.shuffle(wrong).slice(0, 2).map(String)));
+          question: 'What does this print?', explain: explain,
+          reveal: function (out) { pairOf(out, mask, 'mask', eroded, 'eroded ' + size + ' × ' + size + ': ' + n + ' objects'); }
+        }, [String(n)].concat(wrong.map(String)));
       }
       return Games.shuffle([
         round(3, 'A 3 × 3 kernel kills the single-pixel specks, but the bigger ones survive.'),
-        round(9, 'The specks are gone: 5 objects (4 shapes, and the circle is cut in two by its crack).'),
+        round(9, 'The specks are gone: what is left are the 4 shapes, and the circle is cut in two by its crack.'),
         round(25, 'Too big: the kernel is wider than the thin parts of the real shapes, so they break into pieces.')
       ]);
     }
@@ -314,8 +301,8 @@ whenReady(function () {
       SIZES_SETUP + 'for size in (3, 5, 9, 15, 25):\n    kernel = np.ones((',
       { answer: 'size, size', options: ['size, size', 'size', '3, 3'], hint: 'A square kernel has the same number of rows and columns: (size, size).' },
       '), np.uint8)\n    eroded = cv2.', { answer: 'erode', options: ['erode', 'dilate'], hint: 'We are shrinking the white shapes.' },
-      '(mask, kernel)\n    print(size, count_objects(eroded))\n\n# the last line printed   ',
-      { answer: '25 17', options: ['25 17', '25 66', '25 5'], hint: 'Size 3 leaves 18, 5 and 9 leave 5, 15 leaves 6. At 25 the real shapes break up: 17.' }
+      '(mask, kernel)\n    print(size, count_objects(eroded))\n\n# the last line printed: 25 and then   ',
+      { answer: '17', options: ['8', '31', '17', '52'], hint: 'Run the code to find out. Compare the sizes: where do the counts stop dropping?' }
     ],
     explain: 'The counts are 18, 5, 5, 6, 17. Size 5 is where it starts to help, and size 25 is where it starts to hurt.',
     onCorrect: function (out) {
@@ -336,7 +323,7 @@ whenReady(function () {
       '):\n        kernel = np.ones((size, size), np.uint8)\n        eroded = cv2.erode(mask, kernel)\n        if count_objects(eroded) ',
       { answer: '<= 5', options: ['<= 5', '== 66', '> 5'], hint: 'We stop as soon as at most 5 objects are left.' },
       ':\n            return ', { answer: 'size', options: ['size', 'kernel', 'eroded'], hint: 'The function must give back the kernel size.' },
-      '\n\nprint(smallest_kernel_size(mask))   # prints ', { answer: '5', options: ['3', '5', '9'], hint: 'Size 3 still leaves 18 objects; size 5 leaves 5.' }
+      '\n\nprint(smallest_kernel_size(mask))   # prints ', { answer: '5', options: ['7', '11', '5', '15'], hint: 'Run the code to find out. It is the first odd size that leaves at most 5 objects.' }
     ],
     explain: 'The loop tries 3 (18 objects), then 5 (5 objects) and returns 5. Why is 25 a bad idea? It also erodes the real shapes.'
   });
@@ -391,13 +378,13 @@ whenReady(function () {
       var cl = Morph.close(mask, ellipse(5)), sw = cleanMask(mask, 5, 5, true);
       return Games.shuffle([
         round('cleaned = clean_mask(mask, open_size=61)', cleanMask(mask, 61, 5), 'open 61: ' + o61 + ' objects',
-          'A 61 × 61 kernel is bigger than the real shapes, so opening deletes them too.', o61, [4, 66]),
+          'A 61 × 61 kernel is bigger than the real shapes, so opening deletes them too.', o61, [12, 24]),
         round('kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))\nclosed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)', cl, 'closed: ' + Morph.countObjects(cl) + ' objects',
-          'Closing fills the crack but cannot remove white specks: 65 objects.', Morph.countObjects(cl), [4, 5]),
+          'Closing fills the crack but cannot remove white specks: 65 objects.', Morph.countObjects(cl), [38, 52]),
         round('kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))\nopened = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)', Morph.open(mask, ellipse(3)), 'open 3: ' + o3 + ' objects',
-          'A 3 × 3 kernel is too small: the bigger specks survive.', o3, [5, 66]),
+          'A 3 × 3 kernel is too small: the bigger specks survive.', o3, [9, 31]),
         round('opened = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)   # close first…\ncleaned = cv2.morphologyEx(opened, cv2.MORPH_OPEN, kernel)    # …then open', sw, 'close, then open: ' + Morph.countObjects(sw) + ' objects',
-          'On this image the order makes no difference. It would if a speck touched a shape: closing would glue it on.', Morph.countObjects(sw), [5, 65])
+          'On this image the order makes no difference. It would if a speck touched a shape: closing would glue it on.', Morph.countObjects(sw), [14, 27])
       ]);
     }
   });
@@ -502,7 +489,7 @@ whenReady(function () {
       ', kernel)\nsmooth = cv2.morphologyEx(opened, cv2.', { answer: 'MORPH_CLOSE', options: ['MORPH_OPEN', 'MORPH_CLOSE', 'MORPH_TOPHAT'], hint: 'Then fill the dark dots: closing.' },
       ', kernel)\nmedian = cv2.', { answer: 'medianBlur', options: ['blur', 'medianBlur', 'GaussianBlur'], hint: 'The median of the neighbours: cv2.medianBlur.' },
       '(noisy, 3)\nprint(round(error(noisy), 1), round(error(smooth), 2), round(error(median), 2))   # prints ',
-      { answer: f(e.noisy).slice(0, 3) + ' ' + f(e.oc3) + ' ' + f(e.median), options: [f(e.noisy).slice(0, 3) + ' ' + f(e.oc3) + ' ' + f(e.median), f(e.noisy).slice(0, 3) + ' ' + f(e.median) + ' ' + f(e.oc3), f(e.noisy).slice(0, 3) + ' ' + f(e.noisy).slice(0, 3) + ' ' + f(e.median)], hint: 'The noisy picture is the worst (' + f(e.noisy).slice(0, 3) + '). The median is the best here.' }
+      { answer: f(e.noisy).slice(0, 3) + ' ' + f(e.oc3) + ' ' + f(e.median), options: ['8.9 0.57 0.21', f(e.noisy).slice(0, 3) + ' ' + f(e.oc3) + ' ' + f(e.median), '6.4 1.35 0.74', '9.2 0.08 0.41'], hint: 'Run the code to find out. A lower error means closer to the clean picture.' }
     ],
     explain: 'Open + close takes the error from ' + f(e.noisy).slice(0, 3) + ' to ' + f(e.oc3) + ' with no threshold. The median is even better on this noise; Gauss would only reach ' + f(e.gauss) + '.',
     onCorrect: function (out) {
@@ -512,231 +499,7 @@ whenReady(function () {
 });
 
 /* =====================================================================
-   Tab 5: top-hat and black-hat
-   ===================================================================== */
-(function () {   // a profile of brightness along one line: bump, dip, slow ramp
-  var n = 64, signal = [], i;
-  for (i = 0; i < n; i++) signal.push(Math.round(80 + i * 1.2 + (i >= 18 && i < 23 ? 60 : 0) - (i >= 42 && i < 47 ? 60 : 0)));
-  var line = { width: n, height: 1, data: Uint8Array.from(signal) };
-  whenReady(function () {
-    var k = Morph.kernel('rect', 13, 1), opened = Morph.grayOpen(line, k), closed = Morph.grayClose(line, k);
-    var w = 210, h = 120, sx = w / n;
-    function path(data, color, dash, lift) {
-      var d = '';
-      for (var j = 0; j < n; j++) d += (j ? 'L' : 'M') + (j * sx + 3).toFixed(1) + ' ' + (h - 10 - (data[j] - (lift || 0)) * 0.5).toFixed(1);
-      return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2"' + (dash ? ' stroke-dasharray="5 3"' : '') + '/>';
-    }
-    function diff(a, b) { return Array.prototype.map.call(a, function (v, j) { return Math.max(0, v - b[j]); }); }
-    function sub(a, b) { return Array.prototype.map.call(a, function (v, j) { return Math.max(0, v - b[j]); }); }
-    var out = '', panels = [
-      ['the line (a bump, a dip)', [[signal, D.C.dark, false]]],
-      ['opening: the bump is cut', [[signal, '#B8B6AB', false], [opened.data, '#B8B6AB' && D.C.kernelLine, true]]],
-      ['top-hat = line − opening', [[sub(signal, opened.data), D.C.greenLine, false]], 0],
-      ['closing: the dip is filled', [[signal, '#B8B6AB', false], [closed.data, D.C.kernelLine, true]]],
-      ['black-hat = closing − line', [[sub(closed.data, signal), D.C.greenLine, false]], 0]
-    ];
-    var xs = [10, 240, 470, 240, 470];
-    panels.forEach(function (p, idx) {
-      var x0 = idx < 3 ? 10 + idx * 230 : 10 + (idx - 3) * 230 + 230, y0 = idx < 3 ? 26 : 176;
-      if (idx === 3) x0 = 10; if (idx === 4) x0 = 240;
-      out += D.text(x0 + w / 2, y0 - 8, p[0], { bold: true, size: 11 });
-      out += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" fill="#fff" stroke="#D3D1C7"/><g transform="translate(' + x0 + ',' + y0 + ')">';
-      p[1].forEach(function (c) { out += path(c[0], c[1], c[2], p[2]); });
-      out += '</g>';
-    });
-    put('d-tophat', D.svg(690, 320, out, 'A brightness line with a bump and a dip, and what opening, closing, top-hat and black-hat do to it'));
-  });
-})();
-
-(function () {
-  function update() {
-    var stage = checked('th-stage'), size = Number(byId('th-size').value), gw = Number(byId('th-w').value), gh = Number(byId('th-h').value);
-    byId('th-size-val').textContent = sizeText(size); byId('th-w-val').textContent = gw; byId('th-h-val').textContent = gh;
-    var doc = Masks.document, out, cap, code, say;
-    var bhLine = 'kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (' + size + ', ' + size + '))\nblackhat = cv2.morphologyEx(doc, cv2.MORPH_BLACKHAT, kernel)';
-    var otsuLine = '\ntext = cv2.threshold(blackhat, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]';
-    if (stage === 'doc') {
-      out = doc; cap = 'the page'; code = 'doc = cv2.imread("morph_document.png", cv2.IMREAD_GRAYSCALE)';
-      say = 'Text on a page, with a shadow on the right. One threshold for the whole page will have a hard time.';
-    } else if (stage === 'naive') {
-      out = memo('naive', function () { return Morph.otsuMask(doc, true); }); cap = 'Otsu directly';
-      code = 'naive = cv2.threshold(doc, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]';
-      say = 'The shadow turned white: ' + Morph.area(out) + ' white pixels, but the text is only about ' + Morph.area(textMask(25)) + '. The right side of the page is lost in the shadow.';
-    } else if (stage === 'blackhat') {
-      out = brighten(memo('bh-' + size, function () { return Morph.blackHat(doc, ellipse(size)); }), 3); cap = 'black-hat (×3 brighter, to see it)'; code = bhLine;
-      say = size < 11 ? 'Too small: the kernel fits inside the strokes, so only the edges of the letters are found.' : size > 71 ? 'Very big: it still works here because the shadow changes slowly. Close to the shadow size it would start to fail.' : 'Only the small dark details are left: the letters. The shadow is gone.';
-    } else if (stage === 'text') {
-      out = textMask(size); cap = 'black-hat, then threshold'; code = bhLine + otsuLine;
-      say = Morph.countObjects(out) + ' objects: letters and dots. Compare with the direct threshold.';
-    } else {
-      var glued = Morph.dilate(textMask(size), Morph.kernel('rect', gw, gh)); out = glued; cap = 'dilated ' + gw + ' × ' + gh;
-      code = bhLine + otsuLine + '\nglue_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (' + gw + ', ' + gh + '))\nglued = cv2.dilate(text, glue_kernel)';
-      var n = Morph.countObjects(glued);
-      say = n + ' objects. ' + (gw === 15 && gh === 5 ? 'The 24 words. The gap inside a word is small, between words about 24 pixels.' : gw >= 100 ? 'Whole lines are glued together.' : gh === 1 ? 'Height 1: the dots on i and j stay separate, so you get extra objects.' : 'Change the width: about 15 glues letters into words, about 120 words into lines.');
-    }
-    IP.draw(byId('th-src'), doc); IP.draw(byId('th-dst'), out); byId('th-cap').textContent = cap; show('th-code', code);
-    byId('th-live').textContent = say;
-  }
-  document.querySelectorAll('input[name=th-stage]').forEach(function (r) { r.addEventListener('input', update); });
-  ['th-size', 'th-w', 'th-h'].forEach(function (id) { byId(id).addEventListener('input', update); });
-  whenReady(update);
-})();
-
-whenReady(function () {
-  var doc = Masks.document;
-  var text5 = textMask(5), text25 = textMask(25), n5 = Morph.countObjects(text5), n25 = Morph.countObjects(text25);
-  var wordsH1 = Morph.dilate(text25, Morph.kernel('rect', 15, 1)), words = Morph.dilate(text25, Morph.kernel('rect', 15, 5)), lines = Morph.dilate(text25, Morph.kernel('rect', 120, 5));
-  var naive = Morph.otsuMask(doc, true);
-  Games.predict(byId('game-doc-whatif'), {
-    title: 'What happens if…?', task: '',
-    rounds: function () {
-      var code = 'text = cv2.threshold(blackhat, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]\nprint(count_objects(text))';
-      return Games.shuffle([
-        Games.pickRound({ code: 'kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))\nblackhat = cv2.morphologyEx(doc, cv2.MORPH_BLACKHAT, kernel)\n' + code, question: 'With a 25 × 25 kernel the text has ' + n25 + ' objects. With 5 × 5?',
-          explain: 'The kernel fits inside the thick strokes, so the letters come out hollow and break into more pieces.',
-          reveal: function (out) { pairOf(out, text25, '25 × 25: ' + n25 + ' objects', text5, '5 × 5: ' + n5 + ' objects'); } },
-          [String(n5), String(n25), '1']),
-        Games.pickRound({ code: 'glue_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (15, 1))\nwords = cv2.dilate(text, glue_kernel)\nprint(count_objects(words))', question: 'With a height of 5 you get 24 words. With a height of 1?',
-          explain: 'A kernel one pixel high does not reach the dots of the i and j, so they stay separate objects.',
-          reveal: function (out) { pairOf(out, words, 'glue 15 × 5: 24 objects', wordsH1, 'glue 15 × 1: ' + Morph.countObjects(wordsH1) + ' objects'); } },
-          [String(Morph.countObjects(wordsH1)), '24', '7']),
-        Games.pickRound({ code: 'glue_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (120, 5))\nlines = cv2.dilate(text, glue_kernel)\nprint(count_objects(lines))', question: 'A much wider kernel glues the words of a line. How many objects?',
-          explain: 'The page has 7 lines of text, and each one becomes a single shape.',
-          reveal: function (out) { pairOf(out, text25, 'text', lines, 'glue 120 × 5: ' + Morph.countObjects(lines) + ' objects'); } },
-          ['7', '24', '144']),
-        Games.pickRound({ code: 'naive = cv2.threshold(doc, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]\nprint(cv2.countNonZero(naive))', question: 'The text itself is about ' + Morph.area(text25) + ' white pixels. What does the direct threshold give?',
-          explain: 'About ten times more: the shadow counts as "dark" and turns white.',
-          reveal: function (out) { pairOf(out, text25, 'text: ' + Morph.area(text25), naive, 'Otsu directly: ' + Morph.area(naive)); } },
-          ['about 10 times more', 'about the same', 'about half'])
-      ]);
-    }
-  });
-
-  Games.fillBlanks(byId('ex-doc'), {
-    title: 'Exercise: read the page, count words and lines',
-    task: 'Black-hat the page, threshold it, then glue the letters into words and the words into lines.',
-    parts: [
-      'import cv2\nimport numpy as np\n\ndef count_objects(mask):\n    return cv2.connectedComponents(mask)[0] - 1\n\ndoc = cv2.imread("morph_document.png", cv2.IMREAD_GRAYSCALE)\nkernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25))\nblackhat = cv2.morphologyEx(doc, cv2.',
-      { answer: 'MORPH_BLACKHAT', options: ['MORPH_TOPHAT', 'MORPH_BLACKHAT', 'MORPH_GRADIENT'], hint: 'The letters are small DARK details on a brighter page: black-hat.' },
-      ', kernel)\ntext = cv2.threshold(blackhat, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]\n\nword_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (',
-      { answer: '15', options: ['3', '15', '120'], hint: 'Wide enough to glue the letters of a word, but smaller than the gap between words (about 24 pixels).' },
-      ', 5))\nwords = cv2.dilate(text, word_kernel)\nprint(count_objects(text), count_objects(words))   # prints ', { answer: '144 24', options: ['144 24', '24 144', '144 7'], hint: 'Letters and dots first (144), then the 24 words.' },
-      '\n\nline_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (',
-      { answer: '120', options: ['15', '120', '5'], hint: 'Much wider: it must cross the gaps between words.' },
-      ', 5))\nlines = cv2.dilate(text, line_kernel)\nprint(count_objects(lines))   # prints ', { answer: '7', options: ['7', '24', '30'], hint: 'The page has 7 lines of text.' }
-    ],
-    explain: 'The direct threshold fails on the shadow, black-hat does not: 144 letters and dots, 24 words, 7 lines.',
-    onCorrect: function (out) { out.append(IP.el('div', { class: 'grid-3' }, IP.figure(text25, 'text'), IP.figure(words, '24 words'), IP.figure(lines, '7 lines'))); }
-  });
-});
-
-/* =====================================================================
-   Tab 6: count the rice
-   ===================================================================== */
-(function () {   // the pipeline as boxes
-  var steps = ['top-hat', 'Otsu', 'open', 'close', 'count'], out = '', x = 10;
-  steps.forEach(function (name, i) {
-    out += '<rect x="' + x + '" y="12" width="100" height="40" rx="8" fill="' + D.C.light + '" stroke="' + D.C.dark + '"/>' + D.text(x + 50, 37, name, { bold: true, size: 13 });
-    if (i < steps.length - 1) out += D.arrow(x + 104, 32, x + 126, 32);
-    x += 130;
-  });
-  out += D.text(60, 72, 'flatten the light', { size: 11 }) + D.text(190, 72, 'make the mask', { size: 11 }) + D.text(320, 72, 'remove specks', { size: 11 }) + D.text(450, 72, 'fill holes', { size: 11 }) + D.text(580, 72, 'objects + areas', { size: 11 });
-  put('d-rice-pipe', D.svg(660, 84, out, 'The pipeline: top-hat, Otsu, open, close, count'));
-})();
-
-(function () {
-  function update() {
-    var stage = checked('rc-stage'), size = Number(byId('rc-size').value), rice = Masks.grains, out, cap, say;
-    byId('rc-size-val').textContent = sizeText(size);
-    var src = byId('rc-src'), dst = byId('rc-dst');
-    IP.draw(src, rice);
-    if (stage === 'rice') { out = rice; cap = 'the photo'; say = 'The light changes from left to right. There are 44 grains, but some touch.'; }
-    else if (stage === 'naive') {
-      out = memo('rice-naive', function () { return Morph.otsuMask(rice); }); cap = 'Otsu directly';
-      say = 'Useless: ' + Morph.countObjects(out) + ' objects. The background changes too much for one threshold.';
-    } else if (stage === 'tophat') {
-      out = memo('rice-top-' + size, function () { return Morph.topHat(rice, ellipse(size)); }); cap = 'top-hat ' + size + ' × ' + size;
-      say = 'The background is flat now and only the grains are left. The kernel must be bigger than a grain (about 40 pixels long).';
-    } else if (stage === 'mask') {
-      out = riceMask(size); cap = 'threshold, open, close'; say = Morph.countObjects(out) + ' objects in the mask.';
-    } else {
-      out = rice; var mask = riceMask(size), info = Morph.objectsInfo(mask), med = Morph.median(info.map(function (o) { return o.area; }));
-      cap = 'counted: red = touching grains';
-      var c = riceCount(size); say = 'Objects: ' + c.objects + ' · median area: ' + Math.round(c.median) + ' · estimate from the areas: ' + c.estimate + ' (real: 44).';
-      IP.draw(dst, rice); var ctx = dst.getContext('2d'); ctx.lineWidth = 1;
-      info.forEach(function (o) { ctx.strokeStyle = o.area > 1.6 * med ? '#d64545' : '#2f9e44'; ctx.strokeRect(o.x0 + 0.5, o.y0 + 0.5, o.x1 - o.x0, o.y1 - o.y0); });
-    }
-    if (stage !== 'count') IP.draw(dst, out);
-    byId('rc-cap').textContent = cap; byId('rc-live').textContent = say;
-  }
-  document.querySelectorAll('input[name=rc-stage]').forEach(function (r) { r.addEventListener('input', update); });
-  byId('rc-size').addEventListener('input', update);
-  whenReady(update);
-})();
-
-whenReady(function () {
-  Games.orderLines(byId('game-order-rice'), {
-    title: 'The pipeline',
-    task: 'Put the lines in order: top-hat, threshold, clean, count.',
-    lines: [
-      { text: 'rice = cv2.imread("morph_grains.png", cv2.IMREAD_GRAYSCALE)' },
-      { text: 'kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (51, 51))' },
-      { text: 'tophat = cv2.morphologyEx(rice, cv2.MORPH_TOPHAT, kernel)', needs: [0, 1], hint: 'The top-hat needs the photo and its kernel.' },
-      { text: 'mask = cv2.threshold(tophat, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]', needs: [2], hint: 'Threshold the top-hat, not the raw photo.' },
-      { text: 'small_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))' },
-      { text: 'mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, small_kernel)', needs: [3, 4], hint: 'Opening cleans the mask, so it comes after the threshold.' },
-      { text: 'mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, small_kernel)', needs: [4, 5], hint: 'Open first, then close.' },
-      { text: 'count, labels, stats, centroids = cv2.connectedComponentsWithStats(mask)', needs: [6], hint: 'Count only after the mask is clean.' },
-      { text: 'areas = stats[1:, cv2.CC_STAT_AREA]', needs: [7], hint: 'The areas come from the statistics of the count.' }
-    ],
-    explain: 'Top-hat, then threshold, then open and close, and only then count. The two kernels and the imread can be made in any order before they are used.'
-  });
-
-  var c15 = riceCount(15), c51 = riceCount(51), c71 = riceCount(71), naive = Morph.otsuMask(Masks.grains), naiveN = Morph.countObjects(naive);
-  Games.predict(byId('game-rice-whatif'), {
-    title: 'What happens if…?', task: '',
-    rounds: function () {
-      function mk(code, question, correct, wrongs, explain, result, title) {
-        return Games.pickRound({ code: code, question: question, explain: explain, reveal: function (out) { pairOf(out, Masks.grains, 'the photo', result, title); } }, [correct].concat(wrongs));
-      }
-      return Games.shuffle([
-        mk('tophat = cv2.morphologyEx(rice, cv2.MORPH_TOPHAT, kernel)    # kernel is (15, 15)', 'A grain is about 40 pixels long. The mask after top-hat 15 has…', c15.objects + ' objects (too many)', [c51.objects + ' objects (about right)', '1 object'],
-          'A kernel shorter than a grain only finds the middle of each grain, so the grains break into pieces: ' + c15.objects + ' objects and a wrong estimate (' + c15.estimate + ').', riceMask(15), 'top-hat 15: ' + c15.objects + ' objects'),
-        mk('mask = cv2.threshold(rice, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]    # no top-hat', 'Otsu straight on the photo gives…', naiveN + ' objects (a mess)', [c51.objects + ' objects (about right)', '4 objects'],
-          'The background changes from left to right, so one threshold cannot work.', naive, 'Otsu directly: ' + naiveN + ' objects'),
-        mk('tophat = cv2.morphologyEx(rice, cv2.MORPH_TOPHAT, kernel)    # kernel is (71, 71) instead of (51, 51)', 'A bigger top-hat kernel (71) gives…', 'the same count (' + c71.objects + ')', ['many more objects', 'no objects'],
-          'Any kernel clearly bigger than a grain (and smaller than the light changes) works: ' + c51.objects + ' with 51, ' + c71.objects + ' with 71.', riceMask(71), 'top-hat 71: ' + c71.objects + ' objects')
-      ]);
-    }
-  });
-
-  Games.fillBlanks(byId('ex-rice'), {
-    title: 'Mini-project: count the grains',
-    task: 'Count the grains in <code>morph_grains.png</code>, then correct the count for touching grains with the areas.',
-    parts: [
-      'import cv2\nimport numpy as np\n\nrice = cv2.imread("morph_grains.png", cv2.IMREAD_GRAYSCALE)\nsize = ',
-      { answer: '51', options: ['5', '15', '51'], hint: 'Bigger than a grain (about 40 pixels long): 51. With 15 the grains break into pieces.' },
-      '\nkernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))\ntophat = cv2.morphologyEx(rice, cv2.',
-      { answer: 'MORPH_TOPHAT', options: ['MORPH_TOPHAT', 'MORPH_BLACKHAT', 'MORPH_OPEN'], hint: 'The grains are small BRIGHT details on a darker background: top-hat.' },
-      ', kernel)\nmask = cv2.threshold(tophat, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]\n\nsmall_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))\nmask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, small_kernel)\nmask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, small_kernel)\n\ncount, labels, stats, centroids = cv2.',
-      { answer: 'connectedComponentsWithStats', options: ['connectedComponents', 'connectedComponentsWithStats', 'findContours'], hint: 'We need the area of every object, not only the count.' },
-      '(mask)\nareas = stats[',
-      { answer: '1:', options: [':', '1:', '0:'], hint: 'Row 0 is the background. The grains start at row 1.' },
-      ', cv2.CC_STAT_AREA]\nmedian_area = np.median(areas)\nestimate = int(sum(max(1, round(area / median_area)) for area in areas))\nprint(count - 1, estimate)   # prints ',
-      { answer: c51.objects + ' ' + c51.estimate, options: [c51.objects + ' ' + c51.estimate, c51.estimate + ' ' + c51.objects, c51.objects + ' ' + c51.objects], hint: 'The direct count is lower (touching grains count as one), the estimate from the areas is 44.' }
-    ],
-    explain: c51.objects + ' objects, because some grains touch. An object of about twice the median area counts as 2 grains: estimate ' + c51.estimate + ', the real number.',
-    onCorrect: function (out) {
-      var mask = riceMask(51), info = Morph.objectsInfo(mask), med = Morph.median(info.map(function (o) { return o.area; }));
-      var canvas = IP.canvasOf(Masks.grains), ctx = canvas.getContext('2d');
-      info.forEach(function (o) { ctx.strokeStyle = o.area > 1.6 * med ? '#d64545' : '#2f9e44'; ctx.strokeRect(o.x0 + 0.5, o.y0 + 0.5, o.x1 - o.x0, o.y1 - o.y0); });
-      out.append(IP.el('div', { class: 'grid-2' }, IP.figure(mask, 'mask'), IP.el('figure', { class: 'figure' }, canvas, IP.el('figcaption', { text: 'red = touching grains' }))));
-    }
-  });
-});
-
-/* =====================================================================
-   Tab 7: cheat sheet: every operator on one test shape
+   Tab 5: cheat sheet: every operator on one test shape
    ===================================================================== */
 whenReady(function () {
   var w = 120, h = 90, g = IP.makeGray(w, h), seed = 5;
@@ -748,7 +511,7 @@ whenReady(function () {
   for (y = 39; y < 41; y++) for (x = 80; x < 115; x++) set(x, y, 255);                       // a thin wire
   for (var i = 0; i < 40; i++) { var sx = Math.floor(rand() * w), sy = Math.floor(rand() * h); if (g.data[sy * w + sx] === 0) { set(sx, sy, 255); if (i % 3 === 0) set(sx + 1, sy, 255); } }   // specks
   var k = ellipse(5), er = Morph.erode(g, k), di = Morph.dilate(g, k), op = Morph.open(g, k), cl = Morph.close(g, k);
-  var tiles = [['input', g], ['erode', er], ['dilate', di], ['open', op], ['close', cl], ['gradient', Morph.gradient(g, k)], ['top-hat', Morph.subtract(g, op)], ['black-hat', Morph.subtract(cl, g)]];
+  var tiles = [['input', g], ['erode', er], ['dilate', di], ['open', op], ['close', cl], ['gradient', Morph.gradient(g, k)]];
   var box = byId('cheat-grid');
   tiles.forEach(function (t) {
     var fig = IP.figure(t[1], t[0]); fig.querySelector('canvas').style.imageRendering = 'pixelated'; box.append(fig);
