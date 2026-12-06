@@ -134,18 +134,15 @@ var SETUP = 'import cv2\nimport numpy as np\n\ndef count_objects(mask):\n    ret
 
 Games.fillBlanks(byId('ex-erode'), {
   title: 'Exercise: erode and dilate',
-  task: 'Count the objects in <code>morph_dirty_mask.png</code>, erode it with a 5 × 5 kernel, then dilate it and compare the white area.',
+  task: 'Count the objects in <code>morph_dirty_mask.png</code>, erode it with a 5 × 5 kernel, and dilate it. Look at the pictures.',
   parts: [
     SETUP + 'mask = cv2.imread("morph_dirty_mask.png", cv2.IMREAD_GRAYSCALE)\nkernel = np.ones((5, 5), np.uint8)\n\neroded = cv2.',
     { answer: 'erode', options: ['erode', 'dilate', 'blur'], hint: 'Erosion makes white shapes smaller: cv2.erode.' },
     '(mask, ', { answer: 'kernel', options: ['kernel', '5', 'mask'], hint: 'Give it the 5 × 5 kernel made above.' },
     ')\ndilated = cv2.', { answer: 'dilate', options: ['dilate', 'erode', 'add'], hint: 'Dilation makes white shapes bigger: cv2.dilate.' },
-    '(mask, kernel)\nprint(count_objects(eroded))             # prints ',
-    { answer: '5', options: ['27', '5', '14', '41'], hint: 'Run the code to find out. Erosion removes the specks, so far fewer objects are left than before.' },
-    '\nprint(cv2.countNonZero(dilated))   # white pixels after dilation, prints ',
-    { answer: '68653', options: ['64207', '72918', '68653', '59384'], hint: 'Run the code to find out. Dilation adds white pixels to the mask.' }
+    '(mask, kernel)\n\nprint(count_objects(mask), count_objects(eroded))   # prints 66 5\n# 66 objects before, 5 after the erosion: the specks are gone (what is left are the 4 shapes,\n# and the circle is cut in two by its crack). Look at dilated in the picture: nothing to print.'
   ],
-  explain: 'Erosion takes the 66 objects of the mask down to 5. Dilation grows the white area from 61159 to 68653 pixels. Change 5 to 3 and to 25 and run again.',
+  explain: 'Erosion takes the 66 objects of the mask down to 5, dilation makes the white shapes bigger. Change 5 to 3 and to 25 and run again.',
   onCorrect: function (out) {
     var k = Morph.kernel('rect', 5), m = Masks.dirty;
     out.append(IP.el('div', { class: 'grid-3' }, IP.figure(m, 'mask'), IP.figure(Morph.erode(m, k), 'eroded'), IP.figure(Morph.dilate(m, k), 'dilated')));
@@ -160,8 +157,7 @@ Games.fillBlanks(byId('ex-openclose'), {
     { answer: 'MORPH_OPEN', options: ['MORPH_OPEN', 'MORPH_CLOSE', 'MORPH_GRADIENT'], hint: 'Opening removes the specks: MORPH_OPEN.' },
     ', kernel)\nclosed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)\ncleaned = cv2.morphologyEx(',
     { answer: 'opened', options: ['mask', 'opened', 'closed'], hint: 'First open (no specks), then close that result.' },
-    ', cv2.MORPH_CLOSE, kernel)\nprint(count_objects(opened), count_objects(closed), count_objects(cleaned))   # prints ',
-    { answer: '5 65 4', options: ['11 38 9', '5 65 4', '19 52 3', '7 41 16'], hint: 'Run the code to find out. Think about what each one fixes and what it leaves.' }
+    ', cv2.MORPH_CLOSE, kernel)\nprint(count_objects(opened), count_objects(closed), count_objects(cleaned))   # prints 5 65 4\n# opened: 5 (specks gone, the crack still cuts the circle in two)\n# closed: 65 (crack filled, but the specks are still there)\n# cleaned: 4 (opening, then closing: exactly the 4 shapes)'
   ],
   explain: 'Opening: 5 objects (specks gone, crack left). Closing: 65 (crack filled, specks left). Opening, then closing: 4.',
   onCorrect: function (out) {
@@ -177,10 +173,9 @@ Games.fillBlanks(byId('ex-fill'), {
     'import cv2\nimport numpy as np\n\ncells = cv2.imread("morph_cells_mask.png", cv2.IMREAD_GRAYSCALE)\ninverted = cv2.bitwise_not(cells)                         # background white, cells black\nheight, width = cells.shape\nflood_mask = np.zeros((height + 2, width + 2), np.uint8)   # floodFill wants a mask 2 pixels bigger\n\ncv2.floodFill(inverted, flood_mask, (0, 0), ',
     { answer: '0', options: ['0', '255', '1'], hint: 'Paint the outside background black (0): only the holes stay white.' },
     ')\nfilled = cv2.bitwise_or(', { answer: 'cells', options: ['cells', 'inverted', 'flood_mask'], hint: 'Add the holes (left in inverted) to the original cells.' },
-    ', inverted)\nprint(cv2.countNonZero(filled) - cv2.countNonZero(cells))   # prints ',
-    { answer: '5326', options: ['4180', '5326', '7912', '2764'], hint: 'Run the code to find out. It prints how many white pixels were added: the holes.' },
+    ', inverted)\nprint(cv2.countNonZero(filled) - cv2.countNonZero(cells))   # prints 5326\n# the white pixels the fill added: the number of pixels in all the holes',
     '\n\noutline = cv2.subtract(filled, cv2.', { answer: 'erode', options: ['erode', 'dilate', 'bitwise_not'], hint: 'Shrink the cells, then subtract: the rim is what the erosion took away.' },
-    '(filled, np.ones((3, 3), np.uint8)))\nprint(cv2.countNonZero(outline))   # prints ', { answer: '3676', options: ['2954', '5120', '3676', '4388'], hint: 'Run the code to find out. Only the 1-pixel rim of each cell is left.' }
+    '(filled, np.ones((3, 3), np.uint8)))\nprint(cv2.countNonZero(outline))   # prints 3676\n# the white pixels of the outline: only the 1-pixel rim of each cell is left'
   ],
   explain: 'The flood fill paints the outside, so what stays white in inverted are the holes: 5326 pixels. Filled minus eroded leaves a rim of 3676 pixels.',
   onCorrect: function (out) {
@@ -193,12 +188,6 @@ Games.fillBlanks(byId('ex-fill'), {
    Helpers for the new parts
    ===================================================================== */
 var cache = {};
-// Wrong answers that look as likely as the right one: different sizes, none of them a number from the page
-function decoys(n) {
-  var raw = [Math.round(n * 2.3) + 9, Math.round(n * 0.6) + 7, Math.round(n * 4.1) + 14], out = [];
-  raw.forEach(function (v) { while (v === n || out.indexOf(v) >= 0) v += 3; out.push(v); });
-  return out;
-}
 // Compute something heavy once per key
 function memo(key, make) { return key in cache ? cache[key] : (cache[key] = make()); }
 function ellipse(size) { return Morph.kernel('ellipse', size); }
@@ -278,11 +267,11 @@ whenReady(function () {
       var mask = Masks.dirty;
       function round(size, explain) {
         var eroded = Morph.erode(mask, Morph.kernel('rect', size)), n = Morph.countObjects(eroded);
-        var wrong = decoys(n);
+        var wrong = Games.shuffle([66, 5, 100, 17, 4].filter(function (v) { return v !== n; })).slice(0, 2);
         return Games.pickRound({
           code: 'kernel = np.ones((' + size + ', ' + size + '), np.uint8)\neroded = cv2.erode(mask, kernel)\nprint(count_objects(eroded))',
-          question: 'What does this print?', explain: explain,
-          reveal: function (out) { pairOf(out, mask, 'mask', eroded, 'eroded ' + size + ' × ' + size + ': ' + n + ' objects'); }
+          question: 'The mask has 66 objects. What does this print?', explain: explain,
+          reveal: function (out) { pairOf(out, mask, 'mask: 66 objects', eroded, 'eroded ' + size + ' × ' + size + ': ' + n + ' objects'); }
         }, [String(n)].concat(wrong.map(String)));
       }
       return Games.shuffle([
@@ -301,8 +290,7 @@ whenReady(function () {
       SIZES_SETUP + 'for size in (3, 5, 9, 15, 25):\n    kernel = np.ones((',
       { answer: 'size, size', options: ['size, size', 'size', '3, 3'], hint: 'A square kernel has the same number of rows and columns: (size, size).' },
       '), np.uint8)\n    eroded = cv2.', { answer: 'erode', options: ['erode', 'dilate'], hint: 'We are shrinking the white shapes.' },
-      '(mask, kernel)\n    print(size, count_objects(eroded))\n\n# the last line printed: 25 and then   ',
-      { answer: '17', options: ['8', '31', '17', '52'], hint: 'Run the code to find out. Compare the sizes: where do the counts stop dropping?' }
+      '(mask, kernel)\n    print(size, count_objects(eroded))\n\n# prints one line per size: the kernel size, then the number of objects left\n# 3 18\n# 5 5\n# 9 5\n# 15 6\n# 25 17'
     ],
     explain: 'The counts are 18, 5, 5, 6, 17. Size 5 is where it starts to help, and size 25 is where it starts to hurt.',
     onCorrect: function (out) {
@@ -323,7 +311,7 @@ whenReady(function () {
       '):\n        kernel = np.ones((size, size), np.uint8)\n        eroded = cv2.erode(mask, kernel)\n        if count_objects(eroded) ',
       { answer: '<= 5', options: ['<= 5', '== 66', '> 5'], hint: 'We stop as soon as at most 5 objects are left.' },
       ':\n            return ', { answer: 'size', options: ['size', 'kernel', 'eroded'], hint: 'The function must give back the kernel size.' },
-      '\n\nprint(smallest_kernel_size(mask))   # prints ', { answer: '5', options: ['7', '11', '5', '15'], hint: 'Run the code to find out. It is the first odd size that leaves at most 5 objects.' }
+      '\n\nprint(smallest_kernel_size(mask))   # prints 5\n# size 3 still leaves 18 objects, size 5 leaves 5: the first size that works'
     ],
     explain: 'The loop tries 3 (18 objects), then 5 (5 objects) and returns 5. Why is 25 a bad idea? It also erodes the real shapes.'
   });
@@ -378,13 +366,13 @@ whenReady(function () {
       var cl = Morph.close(mask, ellipse(5)), sw = cleanMask(mask, 5, 5, true);
       return Games.shuffle([
         round('cleaned = clean_mask(mask, open_size=61)', cleanMask(mask, 61, 5), 'open 61: ' + o61 + ' objects',
-          'A 61 × 61 kernel is bigger than the real shapes, so opening deletes them too.', o61, [12, 24]),
+          'A 61 × 61 kernel is bigger than the real shapes, so opening deletes them too.', o61, [4, 66]),
         round('kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))\nclosed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)', cl, 'closed: ' + Morph.countObjects(cl) + ' objects',
-          'Closing fills the crack but cannot remove white specks: 65 objects.', Morph.countObjects(cl), [38, 52]),
+          'Closing fills the crack but cannot remove white specks: 65 objects.', Morph.countObjects(cl), [4, 5]),
         round('kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))\nopened = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)', Morph.open(mask, ellipse(3)), 'open 3: ' + o3 + ' objects',
-          'A 3 × 3 kernel is too small: the bigger specks survive.', o3, [9, 31]),
+          'A 3 × 3 kernel is too small: the bigger specks survive.', o3, [5, 66]),
         round('opened = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)   # close first…\ncleaned = cv2.morphologyEx(opened, cv2.MORPH_OPEN, kernel)    # …then open', sw, 'close, then open: ' + Morph.countObjects(sw) + ' objects',
-          'On this image the order makes no difference. It would if a speck touched a shape: closing would glue it on.', Morph.countObjects(sw), [14, 27])
+          'On this image the order makes no difference. It would if a speck touched a shape: closing would glue it on.', Morph.countObjects(sw), [5, 65])
       ]);
     }
   });
@@ -488,8 +476,7 @@ whenReady(function () {
       { answer: 'MORPH_OPEN', options: ['MORPH_OPEN', 'MORPH_CLOSE', 'MORPH_GRADIENT'], hint: 'First remove the bright dots: opening.' },
       ', kernel)\nsmooth = cv2.morphologyEx(opened, cv2.', { answer: 'MORPH_CLOSE', options: ['MORPH_OPEN', 'MORPH_CLOSE', 'MORPH_TOPHAT'], hint: 'Then fill the dark dots: closing.' },
       ', kernel)\nmedian = cv2.', { answer: 'medianBlur', options: ['blur', 'medianBlur', 'GaussianBlur'], hint: 'The median of the neighbours: cv2.medianBlur.' },
-      '(noisy, 3)\nprint(round(error(noisy), 1), round(error(smooth), 2), round(error(median), 2))   # prints ',
-      { answer: f(e.noisy).slice(0, 3) + ' ' + f(e.oc3) + ' ' + f(e.median), options: ['8.9 0.57 0.21', f(e.noisy).slice(0, 3) + ' ' + f(e.oc3) + ' ' + f(e.median), '6.4 1.35 0.74', '9.2 0.08 0.41'], hint: 'Run the code to find out. A lower error means closer to the clean picture.' }
+      '(noisy, 3)\n\nprint(round(error(noisy), 1), round(error(smooth), 2), round(error(median), 2))   # prints ' + f(e.noisy).slice(0, 3) + ' ' + f(e.oc3) + ' ' + f(e.median) + '\n# the average distance to the clean picture (lower is better): noisy, open + close, median'
     ],
     explain: 'Open + close takes the error from ' + f(e.noisy).slice(0, 3) + ' to ' + f(e.oc3) + ' with no threshold. The median is even better on this noise; Gauss would only reach ' + f(e.gauss) + '.',
     onCorrect: function (out) {
