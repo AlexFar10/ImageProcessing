@@ -12,17 +12,33 @@
 
   <!-- ============ The idea: above the tabs ============ -->
   <div class="intro" id="morph-intro">
-    <h2 style="margin-top:0">Clean up shapes</h2>
+    <h2 style="margin-top:0">Clean it. Count it. Measure it.</h2>
     <p class="story">A <span class="term" data-term="mask">mask</span> is a black-and-white image: white pixels are the objects, black pixels are the background.
       Real masks are never clean: white specks in the background, holes inside objects, cracks that cut one object in two.
-      <span class="term" data-term="morphology">Morphology</span> fixes this with one small tool: a <span class="term" data-term="kernel">kernel</span>, a little window (for example 5 × 5) that slides over the mask.</p>
+      <span class="term" data-term="morphology">Morphology</span> fixes this with one small tool: a <span class="term" data-term="kernel">kernel</span>, a little window that slides over the image one pixel at a time.</p>
     <div class="grid-2">
       <figure class="figure"><canvas id="m-raw"></canvas><figcaption>morph_dirty_mask.png</figcaption></figure>
       <div>
         <p class="live" id="m-raw-live"></p>
-        <p class="story">Goal of this lab: turn this mask into exactly 4 clean shapes, then work on a mask of cells with holes.</p>
+        <p class="story">Goal of the first half of the lab: turn this mask into exactly 4 clean shapes. Then the same idea on gray photos, on a page with a shadow, and on a photo of rice.</p>
       </div>
     </div>
+
+    <h2>The kernel: size and shape</h2>
+    <p class="story">Everything below is built on the kernel. Three things to remember.</p>
+    <ul class="points">
+      <li>A <b>bigger</b> kernel means a <b>stronger</b> effect.</li>
+      <li>The <b>shape</b> of the kernel is the shape of the result: a square kernel makes boxy corners, a round one keeps them round.</li>
+      <li>Rule of thumb: <b>bigger than the junk, smaller than what you want to keep.</b></li>
+    </ul>
+    <div class="controls">
+      <label><input type="radio" name="kg-size" value="3"> 3 × 3</label>
+      <label><input type="radio" name="kg-size" value="5" checked> 5 × 5</label>
+      <label><input type="radio" name="kg-size" value="9"> 9 × 9</label>
+      <label><input type="radio" name="kg-size" value="15"> 15 × 15</label>
+    </div>
+    <div id="d-kernels"></div>
+    <p class="tech"><code>cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))</code> · <code>cv2.MORPH_ELLIPSE</code> · <code>cv2.MORPH_CROSS</code>. For a plain square you can also write <code>np.ones((5, 5), np.uint8)</code>.</p>
 
     <h2>Which tool for which problem?</h2>
     <div class="table-scroll"><table class="tools">
@@ -31,19 +47,38 @@
         <tr><td>white specks in the background</td><td>opening</td></tr>
         <tr><td>small black holes or cracks inside a shape</td><td>closing</td></tr>
         <tr><td>big holes inside a shape</td><td>fill holes (flood fill from the corner)</td></tr>
-        <tr><td>only the outline of a shape</td><td>erode, then subtract</td></tr>
+        <tr><td>only the outline of a shape</td><td>erode, then subtract (or the gradient)</td></tr>
+        <tr><td>noise on a gray photo</td><td>opening and closing on the gray image</td></tr>
+        <tr><td>uneven light, text or objects fade in the shadow</td><td>top-hat or black-hat, then threshold</td></tr>
+        <tr><td>counting objects</td><td>clean the mask, then count the components</td></tr>
       </tbody>
     </table></div>
-    <p class="story">Rule of thumb for the kernel size: bigger than the junk, smaller than what you want to keep.</p>
+
+    <h2>Plan for 90 minutes</h2>
+    <div class="table-scroll"><table class="tools">
+      <thead><tr><th>time</th><th>tab</th><th>what you do</th></tr></thead>
+      <tbody>
+        <tr><td>5 min</td><td>this page</td><td>the problem, the kernel</td></tr>
+        <tr><td>12 min</td><td>Erode and dilate</td><td>watch the kernel slide, try sizes, count objects</td></tr>
+        <tr><td>13 min</td><td>Open and close</td><td>clean the mask down to 4 objects</td></tr>
+        <tr><td>12 min</td><td>Fill holes and outline</td><td>flood fill, thin and thick outline</td></tr>
+        <tr><td>10 min</td><td>Gray images</td><td>the same tools on a noisy photo, against median and Gauss</td></tr>
+        <tr><td>15 min</td><td>Top-hat and black-hat</td><td>read a page with a shadow, count words and lines</td></tr>
+        <tr><td>20 min</td><td>Count the rice</td><td>mini-project: how many grains?</td></tr>
+        <tr><td>3 min</td><td>Cheat sheet</td><td>take-aways and bonus tasks</td></tr>
+      </tbody>
+    </table></div>
+    <p class="caption-left">Rule of the lab: look at the picture before you read the number.</p>
   </div>
 
   <!-- ============ 1. Erode and dilate ============ -->
   <section class="part" id="erode" data-title="Erode and dilate">
     <p class="story"><span class="term" data-term="erosion">Erosion</span> makes every white shape smaller: a pixel stays white only if the whole kernel fits inside white.
-      Specks smaller than the kernel disappear.
-      <span class="term" data-term="dilation">Dilation</span> does the opposite: every white shape grows, specks become blobs and cracks get thinner.</p>
-    <div id="d-erode"></div>
-    <p class="tech"><code>kernel = np.ones((5, 5), np.uint8)</code> · <code>eroded = cv2.erode(mask, kernel)</code> · <code>dilated = cv2.dilate(mask, kernel)</code></p>
+      Specks smaller than the kernel disappear. But every object loses a layer around its edge.</p>
+    <p class="story"><span class="term" data-term="dilation">Dilation</span> does the opposite: a pixel turns white if the kernel touches any white. Shapes grow and small gaps close. But the specks grow too.</p>
+    <div id="an-erode"></div>
+    <div id="an-dilate"></div>
+    <p class="tech"><code>kernel = np.ones((5, 5), np.uint8)</code> · <code>eroded = cv2.erode(mask, kernel)</code> · <code>dilated = cv2.dilate(mask, kernel)</code> · alone, each one damages the objects. Together they do the real work (next tab).</p>
 
     <h2>Demo: erode and dilate</h2>
     <p class="look"><b>What to look for:</b> at size 5 the specks are gone, but the shapes are smaller too. At size 25 the real shapes start to fall apart.</p>
@@ -61,7 +96,10 @@
     </div>
     <p class="live" id="em-live"></p>
 
+    <div id="game-erode-predict"></div>
     <div id="ex-erode"></div>
+    <div id="ex-sizes"></div>
+    <div id="ex-smallest"></div>
     <div class="quiz">
       <p class="q">You erode with a 5 × 5 kernel. A white speck of 3 × 3 pixels…</p>
       <div class="choices">
@@ -71,16 +109,25 @@
       </div>
       <p class="explain" hidden>The kernel does not fit inside the speck, so none of its pixels stay white.</p>
     </div>
+    <div class="quiz">
+      <p class="q">You want to bridge a thin black crack between two white shapes. Use…</p>
+      <div class="choices">
+        <button type="button">erosion</button>
+        <button type="button" data-correct>dilation</button>
+        <button type="button">neither: a crack cannot be fixed</button>
+      </div>
+      <p class="explain" hidden>Dilation grows the white on both sides of the crack until it closes. (The shapes grow too: closing fixes that, next tab.)</p>
+    </div>
   </section>
 
   <!-- ============ 2. Open and close ============ -->
   <section class="part" id="openclose" data-title="Open and close">
-    <p class="story">Erosion kills the specks, but it shrinks everything. Fix: grow it back.
-      <span class="term" data-term="opening">Opening</span> is erode, then dilate: the specks are gone and the big shapes get their size back.
-      <span class="term" data-term="closing">Closing</span> is dilate, then erode: small holes and cracks are filled, and the shapes keep their size.
-      To clean a mask, use opening, then closing.</p>
-    <div id="d-openclose"></div>
-    <p class="tech"><code>kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))</code> (a round kernel) · <code>cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)</code> · <code>cv2.MORPH_CLOSE</code> for closing.</p>
+    <p class="story">Erosion kills the specks, but it shrinks everything. Fix: grow it back.</p>
+    <p class="story"><span class="term" data-term="opening">Opening</span> is erode, then dilate: the specks are gone and the big shapes get their size back. It removes small <b>white</b> things.</p>
+    <p class="story"><span class="term" data-term="closing">Closing</span> is dilate, then erode: small holes and cracks are filled, and the shapes keep their size. It fills small <b>black</b> things.</p>
+    <div id="an-open"></div>
+    <div id="an-close"></div>
+    <p class="tech"><code>kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))</code> (a round kernel) · <code>cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)</code> · <code>cv2.MORPH_CLOSE</code> for closing. To clean a mask: opening, then closing.</p>
 
     <h2>Demo: open and close</h2>
     <p class="look"><b>What to look for:</b> opening alone leaves the crack in the circle. Closing alone leaves the specks. Both together give 4 shapes. Try a size that is too big.</p>
@@ -98,6 +145,9 @@
     <p class="live" id="oc-live"></p>
 
     <div id="ex-openclose"></div>
+    <div id="game-order-clean"></div>
+    <div id="game-live-clean"></div>
+    <div id="game-open-whatif"></div>
     <div class="quiz">
       <p class="q">Which one removes white specks and keeps the big shapes at their size?</p>
       <div class="choices">
@@ -107,6 +157,15 @@
       </div>
       <p class="explain" hidden>Erosion alone also shrinks the shapes, and closing keeps the specks. Opening erodes, then grows the survivors back.</p>
     </div>
+    <div class="quiz">
+      <p class="q">When does the order (open first or close first) matter?</p>
+      <div class="choices">
+        <button type="button">never</button>
+        <button type="button" data-correct>when a speck touches a shape</button>
+        <button type="button">only with a square kernel</button>
+      </div>
+      <p class="explain" hidden>Closing first would glue the speck to the shape, and then opening cannot remove it any more. That is why we open first.</p>
+    </div>
   </section>
 
   <!-- ============ 3. Fill holes and outline ============ -->
@@ -114,8 +173,10 @@
     <p class="story">Closing fills small holes, but the holes in these cells are too big for a sensible kernel.
       Trick: the background outside touches the corner of the image. Start in the corner and paint all the background you can reach.
       The black that is left is inside a shape: it is a hole. Make it white.</p>
-    <div id="d-fill"></div>
-    <p class="story">For the <b>outline</b>: erode the shape, then subtract it from the original. Only the border pixels are left.</p>
+    <div id="an-fill"></div>
+    <p class="story">For the <b>outline</b>: erode the shape, then subtract it from the original. Only the border pixels are left.
+      The <span class="term" data-term="morph-gradient">gradient</span> (dilated minus eroded) gives a thicker outline.</p>
+    <div id="an-outline"></div>
     <p class="tech"><code>cv2.floodFill(inverted, flood_mask, (0, 0), 0)</code> · <code>outline = cv2.subtract(filled, cv2.erode(filled, kernel))</code> · thick outline: <code>cv2.morphologyEx(filled, cv2.MORPH_GRADIENT, kernel)</code></p>
 
     <h2>Demo: holes and outline</h2>
@@ -133,6 +194,7 @@
     </div>
     <p class="live" id="fh-live"></p>
 
+    <div id="game-bug-fill"></div>
     <div id="ex-fill"></div>
     <div class="quiz">
       <p class="q">Why start the flood fill at the corner (0, 0)?</p>
@@ -143,6 +205,187 @@
       </div>
       <p class="explain" hidden>From the corner you reach all the outside background, and never a hole, because a hole is closed in by white.</p>
     </div>
+    <div class="quiz">
+      <p class="q">A cell touches the edge of the image. Does the thin outline (mask minus eroded) have a line along that edge?</p>
+      <div class="choices">
+        <button type="button">yes, the edge counts as black</button>
+        <button type="button" data-correct>no: OpenCV ignores pixels outside the image, so nothing is eroded there</button>
+      </div>
+      <p class="explain" hidden>Erosion only checks pixels that exist. Along the edge nothing is missing, so the cell keeps its white pixels there and the subtraction leaves no line.</p>
+    </div>
+  </section>
+
+  <!-- ============ 4. Gray images ============ -->
+  <section class="part" id="gray" data-title="Gray images">
+    <p class="story">The same tools work on gray photos, with no black-and-white step. On a gray image, <b>erosion takes the smallest value</b> under the kernel and <b>dilation takes the largest</b>.</p>
+    <p class="story">So opening cuts away bright peaks narrower than the kernel, and closing fills dark valleys narrower than the kernel. That makes it a noise cleaner for salt and pepper dots.</p>
+    <div id="an-gray-erode"></div>
+    <div id="an-gray-dilate"></div>
+    <p class="tech"><code>smooth = cv2.morphologyEx(noisy, cv2.MORPH_OPEN, kernel)</code>, then <code>cv2.MORPH_CLOSE</code>. Honest note: for pure salt and pepper the median filter is very hard to beat. Morphology shines when the <b>size and shape</b> of details matter.</p>
+
+    <h2>Demo: clean a gray photo</h2>
+    <p class="look"><b>What to look for:</b> the error is the average distance to the clean picture (lower is better). Who wins? Who loses, and why? Then look at the edges: smooth first, or not?</p>
+    <div class="controls">
+      <label><input type="radio" name="gr-op" value="noisy" checked> noisy</label>
+      <label><input type="radio" name="gr-op" value="open"> opening</label>
+      <label><input type="radio" name="gr-op" value="close"> closing</label>
+      <label><input type="radio" name="gr-op" value="both"> open, then close</label>
+      <label><input type="radio" name="gr-op" value="median"> median 3 × 3</label>
+      <label><input type="radio" name="gr-op" value="gauss"> Gauss 5 × 5</label>
+      <label><input type="radio" name="gr-op" value="edges"> gradient of the smoothed picture</label>
+      <label><input type="radio" name="gr-op" value="edges-noisy"> gradient of the noisy picture</label>
+      <label>kernel size <input type="range" id="gr-size" min="1" max="9" step="2" value="3"> <b id="gr-size-val"></b></label>
+    </div>
+    <div class="code"><pre id="gr-code"></pre></div>
+    <div class="grid-3">
+      <figure class="figure"><canvas id="gr-clean"></canvas><figcaption>clean (only to measure the error)</figcaption></figure>
+      <figure class="figure"><canvas id="gr-src"></canvas><figcaption>noisy</figcaption></figure>
+      <figure class="figure"><canvas id="gr-dst"></canvas><figcaption id="gr-cap"></figcaption></figure>
+    </div>
+    <p class="live" id="gr-live"></p>
+
+    <div id="game-gray-rank"></div>
+    <div id="ex-gray"></div>
+    <div class="quiz">
+      <p class="q">On a gray image, closing removes…</p>
+      <div class="choices">
+        <button type="button">bright specks narrower than the kernel</button>
+        <button type="button" data-correct>dark specks narrower than the kernel</button>
+        <button type="button">all the noise, whatever its size</button>
+      </div>
+      <p class="explain" hidden>Closing is dilate (largest value, dark things shrink and vanish), then erode (the rest goes back to size). Opening does the same for bright specks.</p>
+    </div>
+    <div class="quiz">
+      <p class="q">Why is the gradient of the noisy picture so bad?</p>
+      <div class="choices">
+        <button type="button" data-correct>every speck has its own outline</button>
+        <button type="button">the gradient only works on binary masks</button>
+        <button type="button">the kernel is too small</button>
+      </div>
+      <p class="explain" hidden>Salt and pepper dots are very different from their neighbours, so every one of them shows up as an edge. Smooth first, then take the gradient.</p>
+    </div>
+  </section>
+
+  <!-- ============ 5. Top-hat and black-hat ============ -->
+  <section class="part" id="tophat" data-title="Top-hat and black-hat">
+    <p class="story">Light is rarely even. On this page there is a shadow on the right: one threshold for the whole image loses half the text.
+      The fix: take away the slowly changing background and keep only the <b>small details</b>.</p>
+    <ul class="points">
+      <li><b>Black-hat</b> = closing minus the image: <b>small dark</b> details on a brighter background (text on paper).</li>
+      <li><b>Top-hat</b> = the image minus its opening: <b>small bright</b> details on a darker background (rice on a table).</li>
+      <li>Kernel size: <b>bigger than the detail</b> (a letter stroke), <b>smaller than the lighting changes</b>.</li>
+    </ul>
+    <div id="d-tophat"></div>
+    <p class="story">Bonus trick: a wide, flat kernel glues letters into words, and words into lines. Then count the shapes.</p>
+    <p class="tech"><code>blackhat = cv2.morphologyEx(doc, cv2.MORPH_BLACKHAT, kernel)</code> · <code>tophat = cv2.morphologyEx(image, cv2.MORPH_TOPHAT, kernel)</code> · <code>cv2.threshold(blackhat, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)</code> picks the threshold by itself.</p>
+
+    <h2>Demo: read a page with a shadow</h2>
+    <p class="look"><b>What to look for:</b> the direct threshold fails on the shadow. Black-hat keeps only the letters. Try size 5 and size 101 for black-hat, then a word kernel of height 1.</p>
+    <div class="controls">
+      <label><input type="radio" name="th-stage" value="doc" checked> the page</label>
+      <label><input type="radio" name="th-stage" value="naive"> threshold directly</label>
+      <label><input type="radio" name="th-stage" value="blackhat"> black-hat</label>
+      <label><input type="radio" name="th-stage" value="text"> black-hat, then threshold</label>
+      <label><input type="radio" name="th-stage" value="words"> glue into words</label>
+      <label>black-hat size <input type="range" id="th-size" min="3" max="101" step="2" value="25"> <b id="th-size-val"></b></label>
+      <label>glue width <input type="range" id="th-w" min="1" max="130" value="15"> <b id="th-w-val"></b></label>
+      <label>glue height <input type="range" id="th-h" min="1" max="9" value="5"> <b id="th-h-val"></b></label>
+    </div>
+    <div class="code"><pre id="th-code"></pre></div>
+    <div class="grid-2">
+      <figure class="figure"><canvas id="th-src"></canvas><figcaption>morph_document.png</figcaption></figure>
+      <figure class="figure"><canvas id="th-dst"></canvas><figcaption id="th-cap"></figcaption></figure>
+    </div>
+    <p class="live" id="th-live"></p>
+
+    <div id="game-doc-whatif"></div>
+    <div id="ex-doc"></div>
+    <div class="quiz">
+      <p class="q">Dark letters on a page with a shadow. Which operator first?</p>
+      <div class="choices">
+        <button type="button">top-hat</button>
+        <button type="button" data-correct>black-hat</button>
+        <button type="button">erosion</button>
+      </div>
+      <p class="explain" hidden>Letters are small dark details on a brighter background: that is black-hat. Top-hat is for small bright details.</p>
+    </div>
+    <div class="quiz">
+      <p class="q">Black-hat with a kernel smaller than a letter stroke gives…</p>
+      <div class="choices">
+        <button type="button" data-correct>hollow letters: the middle of thick strokes is lost</button>
+        <button type="button">the shadow instead of the letters</button>
+        <button type="button">exactly the same as a bigger kernel</button>
+      </div>
+      <p class="explain" hidden>If the kernel fits inside the stroke, closing does not fill it, so only the edges of the stroke are marked as "detail".</p>
+    </div>
+  </section>
+
+  <!-- ============ 6. Count the rice ============ -->
+  <section class="part" id="rice" data-title="Count the rice">
+    <p class="story">Mini-project: <b>how many grains of rice are in this photo?</b> The light changes from left to right, so one threshold fails.
+      Recipe: top-hat flattens the background, Otsu makes the mask, a small opening and closing clean it, then count the shapes.</p>
+    <div id="d-rice-pipe"></div>
+    <p class="story">The catch: some grains touch and count as one object. Use the <b>area</b> to correct the count: an object about twice the median area is 2 grains.</p>
+
+    <h2>Demo: the pipeline, stage by stage</h2>
+    <p class="look"><b>What to look for:</b> plain Otsu is useless. With the top-hat the count is close. Try top-hat size 15 (shorter than a grain) and see what breaks. In the last stage, red boxes are objects with more than one grain.</p>
+    <div class="controls">
+      <label><input type="radio" name="rc-stage" value="rice" checked> the photo</label>
+      <label><input type="radio" name="rc-stage" value="naive"> threshold directly</label>
+      <label><input type="radio" name="rc-stage" value="tophat"> top-hat</label>
+      <label><input type="radio" name="rc-stage" value="mask"> threshold, open, close</label>
+      <label><input type="radio" name="rc-stage" value="count"> count (red = touching)</label>
+      <label>top-hat size <input type="range" id="rc-size" min="5" max="71" step="2" value="51"> <b id="rc-size-val"></b></label>
+    </div>
+    <div class="grid-2">
+      <figure class="figure"><canvas id="rc-src"></canvas><figcaption>morph_grains.png</figcaption></figure>
+      <figure class="figure"><canvas id="rc-dst"></canvas><figcaption id="rc-cap"></figcaption></figure>
+    </div>
+    <p class="live" id="rc-live"></p>
+
+    <div id="game-order-rice"></div>
+    <div id="game-rice-whatif"></div>
+    <div id="ex-rice"></div>
+    <div class="quiz">
+      <p class="q">Why is the count from the mask (39) lower than the real number of grains (44)?</p>
+      <div class="choices">
+        <button type="button" data-correct>some grains touch and form one object</button>
+        <button type="button">the threshold deleted five grains</button>
+        <button type="button">top-hat removes some grains</button>
+      </div>
+      <p class="explain" hidden>Touching grains are one connected shape. Their area is about 2 × the median, so the area-based estimate adds the missing grains.</p>
+    </div>
+  </section>
+
+  <!-- ============ 7. Cheat sheet ============ -->
+  <section class="part" id="cheat" data-title="Cheat sheet">
+    <p class="story">One test shape, every operator. The shape has specks, a thin wire, a crack and a small hole. Same round 5 × 5 kernel everywhere.</p>
+    <div class="grid-3" id="cheat-grid"></div>
+    <div class="table-scroll"><table class="tools">
+      <thead><tr><th>operator</th><th>use it to</th></tr></thead>
+      <tbody>
+        <tr><td>erode</td><td>remove specks, separate touching objects</td></tr>
+        <tr><td>dilate</td><td>bridge gaps, grow a mask</td></tr>
+        <tr><td>open</td><td>remove small white junk, keep the size</td></tr>
+        <tr><td>close</td><td>fill cracks and small holes, keep the size</td></tr>
+        <tr><td>gradient</td><td>outline of the objects</td></tr>
+        <tr><td>top-hat</td><td>small bright details on an uneven background</td></tr>
+        <tr><td>black-hat</td><td>small dark details on an uneven background</td></tr>
+      </tbody>
+    </table></div>
+    <h2>Take-aways</h2>
+    <ul class="points">
+      <li><b>Open + close</b> is the default mask cleaner (open first).</li>
+      <li><b>Kernel size:</b> bigger than the junk, smaller than the objects.</li>
+      <li><b>Top-hat / black-hat</b> fix uneven light before thresholding.</li>
+      <li><b>Counting:</b> always check touching objects with the area.</li>
+    </ul>
+    <h2>Bonus tasks (for the fast ones)</h2>
+    <ul class="points">
+      <li><b>A. Split touching grains.</b> Erode the grain mask again and again with a round 3 × 3 kernel until the count reaches 44. How many rounds do you need? (Hint: a <code>for</code> loop with <code>count_objects</code>.)</li>
+      <li><b>B. Skeleton.</b> Shrink every shape to a 1-pixel line with only erode, open and subtract: keep <code>current - open(current)</code> at every round, then erode <code>current</code>, until nothing is left. Try it on <a href="images/morph_text.png" download>morph_text.png</a>.</li>
+      <li><b>C. Hit-or-miss.</b> Find the white pixels that are completely alone in morph_dirty_mask.png: <code>cv2.morphologyEx(mask, cv2.MORPH_HITMISS, kernel)</code> with a 3 × 3 kernel that has 1 in the middle and −1 everywhere else (1 = must be white, −1 = must be black).</li>
+    </ul>
   </section>
 </main>
 <script src="js/test-image.js?v=20261206"></script>
@@ -152,6 +395,7 @@
 <script src="js/morphology-images.js?v=20261206"></script>
 <script src="js/morphology.js?v=20261206"></script>
 <script src="js/diagram.js?v=20261206"></script>
+<script src="js/morph-anim.js?v=20261206"></script>
 <script src="js/pages/morphology.js?v=20261206"></script>
 </body>
 </html>

@@ -3,6 +3,14 @@
 // where: the page (and part of it) where the term is explained.
 
 var GLOSSARY = {
+  'morph-gradient': { term: 'Morphological gradient', where: 'morphology.html#fill',
+    short: 'Dilated minus eroded: a thick outline of the shapes (cv2.MORPH_GRADIENT).' },
+  'top-hat': { term: 'Top-hat', where: 'morphology.html#tophat',
+    short: 'The image minus its opening: keeps small bright details on a slowly changing background.' },
+  'black-hat': { term: 'Black-hat', where: 'morphology.html#tophat',
+    short: 'Closing minus the image: keeps small dark details (like text) on a slowly changing background.' },
+  'otsu': { term: 'Otsu threshold', where: 'morphology.html#tophat',
+    short: 'A way to pick the threshold T automatically from the histogram (cv2.THRESH_OTSU).' },
   'morphology': { term: 'Morphology', where: 'morphology.html',
     short: 'Cleaning up shapes in a black-and-white mask with a small kernel: erode, dilate, open, close.' },
   'mask': { term: 'Mask', where: 'morphology.html',
