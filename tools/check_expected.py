@@ -145,7 +145,6 @@ print(score8(st), score8(np.fft.ifft2(np.fft.ifftshift(F)).real))
 
 print("== Section 9 (morphology exercises) ==")
 mask9 = cv2.imread(os.path.join(folder, "morph_dirty_mask.png"), cv2.IMREAD_GRAYSCALE)
-cells9 = cv2.imread(os.path.join(folder, "morph_cells_mask.png"), cv2.IMREAD_GRAYSCALE)
 
 
 def count_objects(m):
@@ -159,11 +158,9 @@ print(cv2.countNonZero(mask9), cv2.countNonZero(cv2.dilate(mask9, box5)))
 opened9 = cv2.morphologyEx(mask9, cv2.MORPH_OPEN, round5)
 closed9 = cv2.morphologyEx(mask9, cv2.MORPH_CLOSE, round5)
 print(count_objects(opened9), count_objects(closed9), count_objects(cv2.morphologyEx(opened9, cv2.MORPH_CLOSE, round5)))
-inverted9 = cv2.bitwise_not(cells9)
-cv2.floodFill(inverted9, np.zeros((cells9.shape[0] + 2, cells9.shape[1] + 2), np.uint8), (0, 0), 0)
-filled9 = cv2.bitwise_or(cells9, inverted9)
-print(cv2.countNonZero(filled9) - cv2.countNonZero(cells9))
-print(cv2.countNonZero(cv2.subtract(filled9, cv2.erode(filled9, np.ones((3, 3), np.uint8)))))
+cleaned9 = cv2.morphologyEx(opened9, cv2.MORPH_CLOSE, round5)
+print(cv2.countNonZero(cv2.subtract(cleaned9, cv2.erode(cleaned9, np.ones((3, 3), np.uint8)))))
+print(cv2.countNonZero(cv2.morphologyEx(cleaned9, cv2.MORPH_GRADIENT, round5)))
 
 noisy9 = cv2.imread(os.path.join(folder, "morph_noisy_gray.png"), cv2.IMREAD_GRAYSCALE)
 clean9 = cv2.imread(os.path.join(folder, "morph_noisy_gray_clean.png"), cv2.IMREAD_GRAYSCALE)

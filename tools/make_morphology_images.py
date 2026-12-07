@@ -5,7 +5,6 @@ Run from the project folder:
 
 It reads:
     images/morph_dirty_mask.png   4 shapes + 62 white specks + a thin crack across the circle
-    images/morph_cells_mask.png   10 round cells, most with holes
     images/morph_noisy_gray.png, morph_noisy_gray_clean.png   a gray picture with salt and pepper, and the clean one
 and writes js/morphology-images.js (the same PNG files as text, so the page also works from file://).
 """
@@ -13,7 +12,7 @@ import base64
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-names = ["morph_dirty_mask", "morph_cells_mask", "morph_noisy_gray", "morph_noisy_gray_clean"]
+names = ["morph_dirty_mask", "morph_noisy_gray", "morph_noisy_gray_clean"]
 lines = [
     "// The masks of the morphology lab (images/morph_*.png) as text.",
     "// Made by tools/make_morphology_images.py - do not edit by hand.",

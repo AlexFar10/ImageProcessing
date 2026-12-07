@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Morphology · Image Processing Lab</title>
-  <link rel="stylesheet" href="css/style.css?v=20261211">
+  <link rel="stylesheet" href="css/style.css?v=20261212">
 </head>
 <body data-page="morphology">
 <main>
@@ -20,7 +20,7 @@
       <figure class="figure"><canvas id="m-raw"></canvas><figcaption>morph_dirty_mask.png</figcaption></figure>
       <div>
         <p class="live" id="m-raw-live"></p>
-        <p class="story">Goal of the lab: turn this mask into exactly 4 clean shapes. Then fill the holes of a mask of cells, and use the same idea on a gray photo.</p>
+        <p class="story">Goal of the lab: turn this mask into exactly 4 clean shapes. Then draw the outline of the shapes, and use the same idea on a gray photo.</p>
       </div>
     </div>
 
@@ -51,7 +51,6 @@
       <tbody>
         <tr><td>white specks in the background</td><td>opening</td></tr>
         <tr><td>small black holes or cracks inside a shape</td><td>closing</td></tr>
-        <tr><td>big holes inside a shape</td><td>fill holes (flood fill from the corner)</td></tr>
         <tr><td>only the outline of a shape</td><td>erode, then subtract (or the gradient)</td></tr>
         <tr><td>noise on a gray photo</td><td>opening and closing on the gray image</td></tr>
       </tbody>
@@ -168,60 +167,42 @@
     </div>
   </section>
 
-  <!-- ============ 3. Fill holes and outline ============ -->
-  <section class="part" id="fill" data-title="Fill holes and outline">
-    <p class="story">Closing fills small holes, but the holes in these cells are too big for a sensible kernel.
-      Trick: the background outside touches the corner of the image. Start in the corner and paint all the background you can reach.
-      The black that is left is inside a shape: it is a hole. Make it white.</p>
-    <div id="an-fill"></div>
-    <p class="story">For the <b>outline</b>: erode the shape, then subtract it from the original. Only the border pixels are left.
-      The <span class="term" data-term="morph-gradient">gradient</span> (dilated minus eroded) gives a thicker outline.</p>
+  <!-- ============ 3. Outline ============ -->
+  <section class="part" id="outline" data-title="Outline">
+    <p class="story">Sometimes you only care about the <b>border</b> of a shape, for example to draw it or to measure it.
+      Erode the shape, then subtract the eroded copy from the original. Only the border pixels are left: that is the <b>outline</b>.</p>
+    <p class="story">The <span class="term" data-term="morph-gradient">gradient</span> (dilated minus eroded) gives a thicker outline.</p>
     <div id="an-outline"></div>
-    <p class="story"><b>When to use which?</b> Fill holes when a shape should be solid but has black spots inside that are too big for closing. Use the outline when you only care about the border of a shape, for example to draw it or measure it.</p>
+    <p class="story"><b>When to use which?</b> The thin outline (mask minus eroded) is 1 pixel thick. The gradient is as thick as the kernel, so a bigger kernel gives a thicker line. Clean the mask first, or every speck gets its own outline.</p>
     <h3>The code, line by line</h3>
     <ul class="points">
-      <li><code>inverted = cv2.bitwise_not(cells)</code> swaps black and white. Now the background is white and the cells are black.</li>
-      <li><code>height, width = cells.shape</code> gives the size of the image.</li>
-      <li><code>flood_mask = np.zeros((height + 2, width + 2), np.uint8)</code> is a work area that OpenCV needs for the paint bucket. It must be 2 pixels bigger than the image in each direction. Just fill it with zeros.</li>
-      <li><code>cv2.floodFill(inverted, flood_mask, (0, 0), 0)</code> is the paint bucket. It starts at <code>(0, 0)</code>, the top-left corner, and paints everything connected to it with 0 (black). That is the outside background. The only white left are the holes.</li>
-      <li><code>filled = cv2.bitwise_or(cells, inverted)</code> adds the holes to the original cells, so every hole is filled.</li>
-      <li><code>outline = cv2.subtract(filled, cv2.erode(filled, kernel))</code> shrinks the shape and subtracts it: only the thin border is left.</li>
-      <li><code>cv2.morphologyEx(filled, cv2.MORPH_GRADIENT, kernel)</code> gives a thicker outline in one call (grown minus shrunk).</li>
+      <li><code>cv2.erode(cleaned, kernel)</code> shrinks the shapes by one layer.</li>
+      <li><code>outline = cv2.subtract(cleaned, cv2.erode(cleaned, kernel))</code> takes the original and removes the shrunk copy. What is left is the thin border.</li>
+      <li><code>cv2.morphologyEx(cleaned, cv2.MORPH_GRADIENT, kernel)</code> gives a thicker outline in one call (grown minus shrunk).</li>
     </ul>
 
-    <h2>Demo: holes and outline</h2>
-    <p class="look"><b>What to look for:</b> the 18 holes disappear, then only the borders are left. Compare the thin and the thick outline.</p>
+    <h2>Demo: outline</h2>
+    <p class="look"><b>What to look for:</b> only the borders are left. Compare the thin and the thick outline.</p>
     <div class="controls">
-      <label><input type="radio" name="fh-op" value="original" checked> original</label>
-      <label><input type="radio" name="fh-op" value="filled"> holes filled</label>
+      <label><input type="radio" name="fh-op" value="original" checked> cleaned mask</label>
       <label><input type="radio" name="fh-op" value="thin"> thin outline</label>
       <label><input type="radio" name="fh-op" value="thick"> thick outline</label>
     </div>
     <div class="code"><pre id="fh-code"></pre></div>
     <div class="grid-2">
-      <figure class="figure"><canvas id="fh-src"></canvas><figcaption>morph_cells_mask.png</figcaption></figure>
+      <figure class="figure"><canvas id="fh-src"></canvas><figcaption>cleaned mask</figcaption></figure>
       <figure class="figure"><canvas id="fh-dst"></canvas><figcaption id="fh-cap"></figcaption></figure>
     </div>
     <p class="live" id="fh-live"></p>
 
-    <div id="game-bug-fill"></div>
     <div id="ex-fill"></div>
     <div class="quiz">
-      <p class="q">Why start the flood fill at the corner (0, 0)?</p>
-      <div class="choices">
-        <button type="button" data-correct>the corner is background outside every shape</button>
-        <button type="button">the corner is always white</button>
-        <button type="button">it is the fastest place to start</button>
-      </div>
-      <p class="explain" hidden>From the corner you reach all the outside background, and never a hole, because a hole is closed in by white.</p>
-    </div>
-    <div class="quiz">
-      <p class="q">A cell touches the edge of the image. Does the thin outline (mask minus eroded) have a line along that edge?</p>
+      <p class="q">A shape touches the edge of the image. Does the thin outline (mask minus eroded) have a line along that edge?</p>
       <div class="choices">
         <button type="button">yes, the edge counts as black</button>
         <button type="button" data-correct>no: OpenCV ignores pixels outside the image, so nothing is eroded there</button>
       </div>
-      <p class="explain" hidden>Erosion only checks pixels that exist. Along the edge nothing is missing, so the cell keeps its white pixels there and the subtraction leaves no line.</p>
+      <p class="explain" hidden>Erosion only checks pixels that exist. Along the edge nothing is missing, so the shape keeps its white pixels there and the subtraction leaves no line.</p>
     </div>
   </section>
 
@@ -300,7 +281,7 @@
     <ul class="points">
       <li><b>Open + close</b> is the default mask cleaner (open first).</li>
       <li><b>Kernel size:</b> bigger than the junk, smaller than the objects.</li>
-      <li><b>Fill holes:</b> flood fill from the corner, what is not reached is a hole.</li>
+      <li><b>Outline:</b> mask minus eroded (thin), or the gradient (thick).</li>
       <li><b>Gray images:</b> the same tools work, erosion is the smallest value and dilation the largest.</li>
     </ul>
     <h2>Bonus tasks (for the fast ones)</h2>
@@ -310,14 +291,14 @@
     </ul>
   </section>
 </main>
-<script src="js/test-image.js?v=20261211"></script>
-<script src="js/glossary-data.js?v=20261211"></script>
-<script src="js/core.js?v=20261211"></script>
-<script src="js/games.js?v=20261211"></script>
-<script src="js/morphology-images.js?v=20261211"></script>
-<script src="js/morphology.js?v=20261211"></script>
-<script src="js/diagram.js?v=20261211"></script>
-<script src="js/morph-anim.js?v=20261211"></script>
-<script src="js/pages/morphology.js?v=20261211"></script>
+<script src="js/test-image.js?v=20261212"></script>
+<script src="js/glossary-data.js?v=20261212"></script>
+<script src="js/core.js?v=20261212"></script>
+<script src="js/games.js?v=20261212"></script>
+<script src="js/morphology-images.js?v=20261212"></script>
+<script src="js/morphology.js?v=20261212"></script>
+<script src="js/diagram.js?v=20261212"></script>
+<script src="js/morph-anim.js?v=20261212"></script>
+<script src="js/pages/morphology.js?v=20261212"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 // where: the page (and part of it) where the term is explained.
 
 var GLOSSARY = {
-  'morph-gradient': { term: 'Morphological gradient', where: 'morphology.html#fill',
+  'morph-gradient': { term: 'Morphological gradient', where: 'morphology.html#outline',
     short: 'Dilated minus eroded: a thick outline of the shapes (cv2.MORPH_GRADIENT).' },
   'morphology': { term: 'Morphology', where: 'morphology.html',
     short: 'Cleaning up shapes in a black-and-white mask with a small kernel: erode, dilate, open, close.' },

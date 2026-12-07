@@ -1,5 +1,5 @@
 // Section 9: morphological image processing. On top: the dirty mask, the kernel, the plan. Then five tabs:
-// erode and dilate, open and close, fill holes and outline, gray images, cheat sheet.
+// erode and dilate, open and close, outline, gray images, cheat sheet.
 // The operations are in morphology.js (they copy OpenCV), the animations in morph-anim.js, the drawing helpers in diagram.js.
 
 var D = Diagram;
@@ -102,21 +102,20 @@ whenReady(function () {
 })();
 
 /* =====================================================================
-   3. Fill holes and outline
+   3. Outline
    ===================================================================== */
 (function () {
   function update() {
-    var op = checked('fh-op'), src = Masks.cells, filled = Morph.fillHoles(src), out, code, cap, say;
-    var lead = 'inverted = cv2.bitwise_not(cells)\ncv2.floodFill(inverted, flood_mask, (0, 0), 0)\nfilled = cv2.bitwise_or(cells, inverted)';
-    if (op === 'original') { out = src; cap = 'original'; code = 'cells = cv2.imread("morph_cells_mask.png", cv2.IMREAD_GRAYSCALE)'; say = 'The cells have ' + Morph.countHoles(src) + ' holes.'; }
-    else if (op === 'filled') { out = filled; cap = 'holes filled'; code = lead; say = 'Holes: ' + Morph.countHoles(src) + ' → 0. White pixels added: ' + (Morph.area(filled) - Morph.area(src)) + '.'; }
+    var op = checked('fh-op'), src = cleanMask(Masks.dirty, 5, 5), out, code, cap, say;
+    var lead = 'kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))\ncleaned = clean_mask(mask)   # opening, then closing';
+    if (op === 'original') { out = src; cap = 'cleaned mask'; code = lead; say = 'The 4 clean shapes: ' + Morph.area(src) + ' white pixels.'; }
     else if (op === 'thin') {
-      out = Morph.subtract(filled, Morph.erode(filled, Morph.kernel('rect', 3))); cap = 'thin outline';
-      code = lead + '\noutline = cv2.subtract(filled, cv2.erode(filled, np.ones((3, 3), np.uint8)))';
+      out = Morph.subtract(src, Morph.erode(src, Morph.kernel('rect', 3))); cap = 'thin outline';
+      code = lead + '\noutline = cv2.subtract(cleaned, cv2.erode(cleaned, np.ones((3, 3), np.uint8)))';
       say = 'Only the border pixels are left: ' + Morph.area(out) + ' white pixels, 1 pixel thick.';
     } else {
-      out = Morph.gradient(filled, Morph.kernel('rect', 5)); cap = 'thick outline';
-      code = lead + '\noutline = cv2.morphologyEx(filled, cv2.MORPH_GRADIENT, np.ones((5, 5), np.uint8))';
+      out = Morph.gradient(src, Morph.kernel('ellipse', 5)); cap = 'thick outline';
+      code = lead + '\nthick = cv2.morphologyEx(cleaned, cv2.MORPH_GRADIENT, kernel)';
       say = 'Grown minus shrunk gives a thicker outline: ' + Morph.area(out) + ' white pixels.';
     }
     IP.draw(byId('fh-src'), src); IP.draw(byId('fh-dst'), out);
@@ -168,20 +167,19 @@ Games.fillBlanks(byId('ex-openclose'), {
 });
 
 Games.fillBlanks(byId('ex-fill'), {
-  title: 'Exercise: fill the holes, get the outline',
-  task: 'Fill the holes of <code>morph_cells_mask.png</code> with a flood fill from the corner, then keep only the outline.',
+  title: 'Exercise: draw the outline',
+  task: 'Clean <code>morph_dirty_mask.png</code>, then keep only the outline of the 4 shapes: first a thin one, then a thick one.',
   parts: [
-    'import cv2\nimport numpy as np\n\ncells = cv2.imread("morph_cells_mask.png", cv2.IMREAD_GRAYSCALE)\ninverted = cv2.bitwise_not(cells)                         # background white, cells black\nheight, width = cells.shape\nflood_mask = np.zeros((height + 2, width + 2), np.uint8)   # floodFill wants a mask 2 pixels bigger\n\ncv2.floodFill(inverted, flood_mask, (0, 0), ',
-    { answer: '0', options: ['0', '255', '1'], hint: 'Paint the outside background black (0): only the holes stay white.' },
-    ')\nfilled = cv2.bitwise_or(', { answer: 'cells', options: ['cells', 'inverted', 'flood_mask'], hint: 'Add the holes (left in inverted) to the original cells.' },
-    ', inverted)\nprint(cv2.countNonZero(filled) - cv2.countNonZero(cells))   # prints 5326\n# the white pixels the fill added: the number of pixels in all the holes',
-    '\n\noutline = cv2.subtract(filled, cv2.', { answer: 'erode', options: ['erode', 'dilate', 'bitwise_not'], hint: 'Shrink the cells, then subtract: the rim is what the erosion took away.' },
-    '(filled, np.ones((3, 3), np.uint8)))\nprint(cv2.countNonZero(outline))   # prints 3676\n# the white pixels of the outline: only the 1-pixel rim of each cell is left'
+    'import cv2\nimport numpy as np\n\nmask = cv2.imread("morph_dirty_mask.png", cv2.IMREAD_GRAYSCALE)\nkernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))\nopened = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)\ncleaned = cv2.morphologyEx(opened, cv2.MORPH_CLOSE, kernel)\n\noutline = cv2.subtract(cleaned, cv2.',
+    { answer: 'erode', options: ['erode', 'dilate', 'bitwise_not'], hint: 'Shrink the shapes, then subtract: the rim is what the erosion took away.' },
+    '(cleaned, np.ones((3, 3), np.uint8)))\nprint(cv2.countNonZero(outline))   # prints 2299\n# the white pixels of the outline: only the 1-pixel rim of each shape is left\n\nthick = cv2.morphologyEx(cleaned, cv2.MORPH_',
+    { answer: 'GRADIENT', options: ['GRADIENT', 'OPEN', 'CLOSE'], hint: 'Grown minus shrunk: a thicker outline in one call.' },
+    ', kernel)\nprint(cv2.countNonZero(thick))   # prints 8200\n# a thicker rim: about as wide as the 5 × 5 kernel'
   ],
-  explain: 'The flood fill paints the outside, so what stays white in inverted are the holes: 5326 pixels. Filled minus eroded leaves a rim of 3676 pixels.',
+  explain: 'Cleaned minus eroded leaves a rim of 2299 pixels. The gradient with a 5 × 5 kernel leaves a thicker rim of 8200 pixels.',
   onCorrect: function (out) {
-    var c = Masks.cells, f = Morph.fillHoles(c);
-    out.append(IP.el('div', { class: 'grid-3' }, IP.figure(c, 'cells'), IP.figure(f, 'filled'), IP.figure(Morph.subtract(f, Morph.erode(f, Morph.kernel('rect', 3))), 'outline')));
+    var c = cleanMask(Masks.dirty, 5, 5);
+    out.append(IP.el('div', { class: 'grid-3' }, IP.figure(c, 'cleaned'), IP.figure(Morph.subtract(c, Morph.erode(c, Morph.kernel('rect', 3))), 'thin outline'), IP.figure(Morph.gradient(c, Morph.kernel('ellipse', 5)), 'thick outline')));
   }
 });
 
@@ -233,7 +231,6 @@ function grayOpenClose(img, size) {
 var K3 = Morph.kernel('rect', 3);
 var ANIM_BLOCK = ['............', '.#####......', '.#####...#..', '.#####......', '.#####..##..', '.#####......', '............', '............', '............'];
 var ANIM_HOLE = ['............', '.####.#####.', '.####.#####.', '.##########.', '.###.######.', '.##########.', '............', '............', '............'];
-var ANIM_RING = ['..........', '..######..', '..######..', '..##..##..', '..##..##..', '..######..', '..######..', '..........'];
 var ANIM_SHAPE = ['............', '.#######....', '.#######....', '.#######....', '.#######....', '.#######....', '............', '............', '............'];
 var ANIM_GRAY = [[110, 112, 115, 118, 120, 118, 116, 114], [111, 250, 116, 119, 121, 119, 117, 115], [112, 114, 117, 120, 10, 120, 118, 116],
   [113, 115, 118, 121, 123, 121, 119, 117], [114, 116, 119, 122, 124, 122, 120, 118], [115, 117, 120, 123, 125, 123, 121, 119]];
@@ -246,7 +243,6 @@ MorphAnim.passes(byId('an-open'), { title: 'Opening: erode, then dilate', task: 
   rows: ANIM_BLOCK, passes: [{ op: 'erode', kernel: K3 }, { op: 'dilate', kernel: K3 }], labels: ['mask', 'after erode', 'after dilate = opened'] });
 MorphAnim.passes(byId('an-close'), { title: 'Closing: dilate, then erode', task: 'Two passes. The crack and the hole are filled in the first one, and the shape shrinks back in the second.',
   rows: ANIM_HOLE, passes: [{ op: 'dilate', kernel: K3 }, { op: 'erode', kernel: K3 }], labels: ['mask', 'after dilate', 'after erode = closed'] });
-MorphAnim.fill(byId('an-fill'), { title: 'Fill the holes: paint from the corner', task: 'The green paint spreads from the corner. Whatever it cannot reach is a hole.', rows: ANIM_RING });
 MorphAnim.passes(byId('an-outline'), { title: 'Outline: mask minus eroded', task: 'Erode the shape, then keep only what the erosion took away.',
   rows: ANIM_SHAPE, passes: [{ op: 'erode', kernel: K3 }], labels: ['mask', 'eroded'],
   after: { label: 'mask − eroded', make: function (grids) {
@@ -375,37 +371,6 @@ whenReady(function () {
         round('opened = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)   # close first…\ncleaned = cv2.morphologyEx(opened, cv2.MORPH_OPEN, kernel)    # …then open', sw, 'close, then open: ' + Morph.countObjects(sw) + ' objects',
           'On this image the order makes no difference. It would if a speck touched a shape: closing would glue it on.', Morph.countObjects(sw), [5, 65])
       ]);
-    }
-  });
-});
-
-/* =====================================================================
-   Tab 3: spot the bug
-   ===================================================================== */
-whenReady(function () {
-  Games.spotBug(byId('game-bug-fill'), {
-    title: 'Fill the holes: find the bug',
-    task: 'This code should fill the holes of the cells, but the result is a white rectangle. Click the wrong line.',
-    lines: [
-      'cells = cv2.imread("morph_cells_mask.png", cv2.IMREAD_GRAYSCALE)',
-      'inverted = cv2.bitwise_not(cells)',
-      'height, width = cells.shape',
-      'flood_mask = np.zeros((height + 2, width + 2), np.uint8)',
-      'cv2.floodFill(inverted, flood_mask, (0, 0), 255)',
-      'filled = cv2.bitwise_or(cells, inverted)'
-    ],
-    bug: 4,
-    hints: {
-      0: 'Reading the image is fine.',
-      1: 'Fine: after the inversion the background is white and the cells are black.',
-      2: 'Fine: we only need the size for the next line.',
-      3: 'Fine: floodFill wants a mask that is 2 pixels bigger.',
-      5: 'Fine: OR adds the leftover white (the holes) to the cells.'
-    },
-    explain: 'The outside is already white in the inverted mask, so painting it 255 changes nothing, and the OR makes everything white. Paint it 0: then only the holes stay white.',
-    show: function (out) {
-      var all = { width: Masks.cells.width, height: Masks.cells.height, data: new Uint8Array(Masks.cells.data.length).fill(255) };
-      pairOf(out, all, 'with 255 (bug)', Morph.fillHoles(Masks.cells), 'with 0 (correct)');
     }
   });
 });
