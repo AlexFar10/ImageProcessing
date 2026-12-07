@@ -14,7 +14,11 @@ var maskWaiting = [];
   var names = Object.keys(MORPH_IMAGES);
   Promise.all(names.map(function (name) {
     return IP.decode(MORPH_IMAGES[name]).then(function (bmp) {
-      Masks[name.replace('morph_', '').replace('_mask', '')] = IP.toGray(IP.readPixels(bmp, bmp.width, bmp.height));
+      var gray = IP.toGray(IP.readPixels(bmp, bmp.width, bmp.height));
+      // Some browsers (Safari, Brave, privacy modes) add tiny random noise when a canvas is read back.
+      // A black-and-white mask must stay exactly 0 or 255, or erode and dilate spread that noise into a texture.
+      if (/_mask$/.test(name)) for (var i = 0; i < gray.data.length; i++) gray.data[i] = gray.data[i] > 127 ? 255 : 0;
+      Masks[name.replace('morph_', '').replace('_mask', '')] = gray;
     });
   })).then(function () {
     var waiting = maskWaiting; maskWaiting = null; waiting.forEach(function (fn) { fn(); });
