@@ -38,7 +38,12 @@
       <label><input type="radio" name="kg-size" value="15"> 15 × 15</label>
     </div>
     <div id="d-kernels"></div>
-    <p class="tech"><code>cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))</code> · <code>cv2.MORPH_ELLIPSE</code> · <code>cv2.MORPH_CROSS</code>. For a plain square you can also write <code>np.ones((5, 5), np.uint8)</code>.</p>
+    <h3>The kernel in code</h3>
+    <ul class="points">
+      <li><code>cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))</code> builds the kernel. The word picks the shape (<code>MORPH_RECT</code> square, <code>MORPH_ELLIPSE</code> round, <code>MORPH_CROSS</code> a plus sign) and <code>(5, 5)</code> is the size.</li>
+      <li>Use odd sizes (3, 5, 9 ...). Then the kernel has a middle pixel, and that is the pixel that gets the answer.</li>
+      <li>For a plain square you can also write <code>np.ones((5, 5), np.uint8)</code>: a 5 × 5 block of ones.</li>
+    </ul>
 
     <h2>Which tool for which problem?</h2>
     <div class="table-scroll"><table class="tools">
@@ -60,7 +65,14 @@
     <p class="story"><span class="term" data-term="dilation">Dilation</span> does the opposite: a pixel turns white if the kernel touches any white. Shapes grow and small gaps close. But the specks grow too.</p>
     <div id="an-erode"></div>
     <div id="an-dilate"></div>
-    <p class="tech"><code>kernel = np.ones((5, 5), np.uint8)</code> · <code>eroded = cv2.erode(mask, kernel)</code> · <code>dilated = cv2.dilate(mask, kernel)</code> · alone, each one damages the objects. Together they do the real work (next tab).</p>
+    <p class="story"><b>When to use which?</b> Erode when you want to remove small white junk or separate objects that touch. Dilate when you want to close small gaps or join pieces that are almost touching. Remember: erosion eats the white, dilation feeds it.</p>
+    <h3>The code, line by line</h3>
+    <ul class="points">
+      <li><code>kernel = np.ones((5, 5), np.uint8)</code> makes the window: a 5 × 5 block of ones.</li>
+      <li><code>eroded = cv2.erode(mask, kernel)</code> slides the window over the mask. A pixel stays white only if the whole window fits inside white. The result goes into a new image, so <code>mask</code> is not changed.</li>
+      <li><code>dilated = cv2.dilate(mask, kernel)</code> is the opposite: a pixel turns white if the window touches any white.</li>
+      <li>Alone, each one damages the objects: erode shrinks them, dilate grows the specks. Together they do the real work (next tab).</li>
+    </ul>
 
     <h2>Demo: erode and dilate</h2>
     <p class="look"><b>What to look for:</b> at size 5 the specks are gone, but the shapes are smaller too. At size 25 the real shapes start to fall apart.</p>
@@ -109,7 +121,14 @@
     <p class="story"><span class="term" data-term="closing">Closing</span> is dilate, then erode: small holes and cracks are filled, and the shapes keep their size. It fills small <b>black</b> things.</p>
     <div id="an-open"></div>
     <div id="an-close"></div>
-    <p class="tech"><code>kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))</code> (a round kernel) · <code>cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)</code> · <code>cv2.MORPH_CLOSE</code> for closing. To clean a mask: opening, then closing.</p>
+    <p class="story"><b>When to use which?</b> Opening when the problem is small white dots (specks, noise). Closing when the problem is small black dots (cracks, tiny holes inside a shape). To clean a whole mask, do opening first and then closing.</p>
+    <h3>The code, line by line</h3>
+    <ul class="points">
+      <li><code>kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))</code> builds a round 5 × 5 kernel.</li>
+      <li><code>cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)</code> is one general function. The middle word picks the operation: <code>MORPH_OPEN</code> removes small white things, <code>MORPH_CLOSE</code> fills small black things.</li>
+      <li>Writing your own helper such as <code>def clean_mask(mask, open_size=5, close_size=5)</code> lets you reuse the cleaning on any mask. The sizes have default values, so <code>clean_mask(mask)</code> works, or you can give your own sizes.</li>
+      <li>The function returns a new mask. Save it in a variable, for example <code>cleaned = clean_mask(mask)</code>, or the result is lost.</li>
+    </ul>
 
     <h2>Demo: open and close</h2>
     <p class="look"><b>What to look for:</b> opening alone leaves the crack in the circle. Closing alone leaves the specks. Both together give 4 shapes. Try a size that is too big.</p>
@@ -159,7 +178,17 @@
     <p class="story">For the <b>outline</b>: erode the shape, then subtract it from the original. Only the border pixels are left.
       The <span class="term" data-term="morph-gradient">gradient</span> (dilated minus eroded) gives a thicker outline.</p>
     <div id="an-outline"></div>
-    <p class="tech"><code>cv2.floodFill(inverted, flood_mask, (0, 0), 0)</code> · <code>outline = cv2.subtract(filled, cv2.erode(filled, kernel))</code> · thick outline: <code>cv2.morphologyEx(filled, cv2.MORPH_GRADIENT, kernel)</code></p>
+    <p class="story"><b>When to use which?</b> Fill holes when a shape should be solid but has black spots inside that are too big for closing. Use the outline when you only care about the border of a shape, for example to draw it or measure it.</p>
+    <h3>The code, line by line</h3>
+    <ul class="points">
+      <li><code>inverted = cv2.bitwise_not(cells)</code> swaps black and white. Now the background is white and the cells are black.</li>
+      <li><code>height, width = cells.shape</code> gives the size of the image.</li>
+      <li><code>flood_mask = np.zeros((height + 2, width + 2), np.uint8)</code> is a work area that OpenCV needs for the paint bucket. It must be 2 pixels bigger than the image in each direction. Just fill it with zeros.</li>
+      <li><code>cv2.floodFill(inverted, flood_mask, (0, 0), 0)</code> is the paint bucket. It starts at <code>(0, 0)</code>, the top-left corner, and paints everything connected to it with 0 (black). That is the outside background. The only white left are the holes.</li>
+      <li><code>filled = cv2.bitwise_or(cells, inverted)</code> adds the holes to the original cells, so every hole is filled.</li>
+      <li><code>outline = cv2.subtract(filled, cv2.erode(filled, kernel))</code> shrinks the shape and subtracts it: only the thin border is left.</li>
+      <li><code>cv2.morphologyEx(filled, cv2.MORPH_GRADIENT, kernel)</code> gives a thicker outline in one call (grown minus shrunk).</li>
+    </ul>
 
     <h2>Demo: holes and outline</h2>
     <p class="look"><b>What to look for:</b> the 18 holes disappear, then only the borders are left. Compare the thin and the thick outline.</p>
@@ -203,7 +232,13 @@
     <p class="story">So opening cuts away bright peaks narrower than the kernel, and closing fills dark valleys narrower than the kernel. That makes it a noise cleaner for salt and pepper dots.</p>
     <div id="an-gray-erode"></div>
     <div id="an-gray-dilate"></div>
-    <p class="tech"><code>smooth = cv2.morphologyEx(noisy, cv2.MORPH_OPEN, kernel)</code>, then <code>cv2.MORPH_CLOSE</code>. Honest note: for pure salt and pepper the median filter is very hard to beat. Morphology shines when the <b>size and shape</b> of details matter.</p>
+    <p class="story"><b>When to use which?</b> Opening removes small bright specks, closing removes small dark ones. Honest note: for pure salt and pepper the median filter is very hard to beat. Morphology shines when the <b>size and shape</b> of details matter.</p>
+    <h3>The code, line by line</h3>
+    <ul class="points">
+      <li><code>smooth = cv2.morphologyEx(noisy, cv2.MORPH_OPEN, kernel)</code> removes the bright specks. The same call with <code>cv2.MORPH_CLOSE</code> then removes the dark ones. You can put one call inside the other: the inner call runs first.</li>
+      <li><code>median = cv2.medianBlur(noisy, 3)</code> replaces each pixel by the middle value of its 3 × 3 neighbours. Great against salt and pepper.</li>
+      <li><code>gauss = cv2.GaussianBlur(noisy, (5, 5), 0)</code> averages the neighbours with a 5 × 5 window (the 0 lets OpenCV choose the strength). It smooths everything, edges too, and it spreads the white and black dots instead of removing them.</li>
+    </ul>
 
     <h2>Demo: clean a gray photo</h2>
     <p class="look"><b>What to look for:</b> the error is the average distance to the clean picture (lower is better). Who wins? Who loses, and why? Then look at the edges: smooth first, or not?</p>
