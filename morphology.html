@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Morphology · Image Processing Lab</title>
-  <link rel="stylesheet" href="css/style.css?v=20261210">
+  <link rel="stylesheet" href="css/style.css?v=20261211">
 </head>
 <body data-page="morphology">
 <main>
@@ -79,10 +79,6 @@
     <div class="controls">
       <label><input type="radio" name="em-op" value="erode" checked> erode</label>
       <label><input type="radio" name="em-op" value="dilate"> dilate</label>
-      <label><input type="radio" name="em-op" value="open"> open</label>
-      <label><input type="radio" name="em-op" value="close"> close</label>
-      <label><input type="radio" name="em-op" value="ed"> erode, then dilate</label>
-      <label><input type="radio" name="em-op" value="de"> dilate, then erode</label>
       <label><input type="radio" name="em-shape" value="square" checked> square kernel</label>
       <label><input type="radio" name="em-shape" value="circle"> round kernel</label>
       <label>size <input type="range" id="em-size" min="1" max="31" step="2" value="5"> <b id="em-size-val"></b></label>
@@ -139,7 +135,6 @@
     <div class="controls">
       <label><input type="radio" name="oc-op" value="open" checked> opening</label>
       <label><input type="radio" name="oc-op" value="close"> closing</label>
-      <label><input type="radio" name="oc-op" value="both"> opening, then closing</label>
       <label>size <input type="range" id="oc-size" min="1" max="41" step="2" value="5"> <b id="oc-size-val"></b></label>
     </div>
     <div class="code"><pre id="oc-code"></pre></div>
@@ -315,14 +310,14 @@
     </ul>
   </section>
 </main>
-<script src="js/test-image.js?v=20261210"></script>
-<script src="js/glossary-data.js?v=20261210"></script>
-<script src="js/core.js?v=20261210"></script>
-<script src="js/games.js?v=20261210"></script>
-<script src="js/morphology-images.js?v=20261210"></script>
-<script src="js/morphology.js?v=20261210"></script>
-<script src="js/diagram.js?v=20261210"></script>
-<script src="js/morph-anim.js?v=20261210"></script>
-<script src="js/pages/morphology.js?v=20261210"></script>
+<script src="js/test-image.js?v=20261211"></script>
+<script src="js/glossary-data.js?v=20261211"></script>
+<script src="js/core.js?v=20261211"></script>
+<script src="js/games.js?v=20261211"></script>
+<script src="js/morphology-images.js?v=20261211"></script>
+<script src="js/morphology.js?v=20261211"></script>
+<script src="js/diagram.js?v=20261211"></script>
+<script src="js/morph-anim.js?v=20261211"></script>
+<script src="js/pages/morphology.js?v=20261211"></script>
 </body>
 </html>
