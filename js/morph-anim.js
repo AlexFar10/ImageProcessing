@@ -10,7 +10,7 @@ var MorphAnim = {};
 
 (function () {
   var D = Diagram;
-  var OBJECT = { fill: D.C.dark }, BACK = { fill: '#EEEDE8' }, EMPTY = { fill: '#fff', stroke: '#D3D1C7' };
+  var OBJECT = { fill: D.C.dark }, BACK = { fill: '#EEEDE8' }, EMPTY = { fill: '#fff', stroke: '#A9A79B', dash: true };   // not computed yet: dashed, so it is not mistaken for a white pixel
 
   function parse(rows) {
     return rows.map(function (r) { return typeof r === 'string' ? r.split('').map(function (c) { return c === '#' ? 1 : 0; }) : r.slice(); });

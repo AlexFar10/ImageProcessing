@@ -34,7 +34,7 @@ Diagram.text = function (x, y, str, opts) {
 Diagram.cell = function (x, y, s, style) {
   var stroke = style.stroke || '#fff', sw = style.stroke ? 1.5 : 1.5;
   var out = '<rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" fill="' + style.fill +
-    '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+    '" stroke="' + stroke + '" stroke-width="' + sw + '"' + (style.dash ? ' stroke-dasharray="3 3"' : '') + '/>';
   if (style.text !== undefined && style.text !== '') out += Diagram.text(x + s / 2, y + s / 2 + 4, style.text, { size: style.size || Math.min(12, s * 0.42) });
   return out;
 };
