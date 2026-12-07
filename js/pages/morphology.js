@@ -84,18 +84,24 @@ whenReady(function () {
     var src = Masks.dirty, kernel = Morph.kernel('ellipse', size), out;
     if (op === 'open') out = Morph.open(src, kernel);
     else if (op === 'close') out = Morph.close(src, kernel);
+    else if (op === 'closeopen') out = Morph.open(Morph.close(src, kernel), kernel);
+    else if (op === 'ed') out = Morph.dilate(Morph.erode(src, kernel), kernel);
+    else if (op === 'de') out = Morph.erode(Morph.dilate(src, kernel), kernel);
     else out = Morph.close(Morph.open(src, kernel), kernel);
     IP.draw(byId('oc-src'), src); IP.draw(byId('oc-dst'), out);
-    byId('oc-cap').textContent = { open: 'opened', close: 'closed', both: 'opened, then closed' }[op];
+    byId('oc-cap').textContent = { open: 'opened', close: 'closed', both: 'opened, then closed', closeopen: 'closed, then opened', ed: 'eroded, then dilated', de: 'dilated, then eroded' }[op];
     var k = 'kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (' + size + ', ' + size + '))\n';
     show('oc-code', k + (op === 'open' ? 'opened = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)'
       : op === 'close' ? 'closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)'
+      : op === 'closeopen' ? 'closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)\ncleaned = cv2.morphologyEx(closed, cv2.MORPH_OPEN, kernel)'
+      : op === 'ed' ? 'eroded = cv2.erode(mask, kernel)\nresult = cv2.dilate(eroded, kernel)   # the same as MORPH_OPEN'
+      : op === 'de' ? 'dilated = cv2.dilate(mask, kernel)\nresult = cv2.erode(dilated, kernel)   # the same as MORPH_CLOSE'
       : 'opened = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)\ncleaned = cv2.morphologyEx(opened, cv2.MORPH_CLOSE, kernel)'));
     var after = Morph.countObjects(out), say;
     if (size === 1) say = 'Size 1 changes nothing.';
     else if (after < REAL_SHAPES) say = 'Too big: a real shape was deleted.';
-    else if (op === 'close') say = 'Small holes and cracks are filled (the circle is one piece again), but the specks stay.';
-    else if (op === 'open') say = after > REAL_SHAPES + 1 ? 'Some specks survive. Try a bigger size.' : 'The specks are gone and the shapes keep their size, but the crack still cuts the circle in two.';
+    else if (op === 'close' || op === 'de') say = 'Small holes and cracks are filled (the circle is one piece again), but the specks stay.';
+    else if (op === 'open' || op === 'ed') say = after > REAL_SHAPES + 1 ? 'Some specks survive. Try a bigger size.' : 'The specks are gone and the shapes keep their size, but the crack still cuts the circle in two.';
     else say = after === REAL_SHAPES ? 'Clean: exactly the ' + REAL_SHAPES + ' real shapes.' : 'Still dirty. Try a bigger size.';
     byId('oc-live').textContent = 'Objects: ' + Morph.countObjects(src) + ' → ' + after + '. ' + say;
   }

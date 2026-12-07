@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Morphology · Image Processing Lab</title>
-  <link rel="stylesheet" href="css/style.css?v=20261208">
+  <link rel="stylesheet" href="css/style.css?v=20261209">
 </head>
 <body data-page="morphology">
 <main>
@@ -136,6 +136,9 @@
       <label><input type="radio" name="oc-op" value="open" checked> opening</label>
       <label><input type="radio" name="oc-op" value="close"> closing</label>
       <label><input type="radio" name="oc-op" value="both"> opening, then closing</label>
+      <label><input type="radio" name="oc-op" value="closeopen"> closing, then opening</label>
+      <label><input type="radio" name="oc-op" value="ed"> erode, then dilate</label>
+      <label><input type="radio" name="oc-op" value="de"> dilate, then erode</label>
       <label>size <input type="range" id="oc-size" min="1" max="41" step="2" value="5"> <b id="oc-size-val"></b></label>
     </div>
     <div class="code"><pre id="oc-code"></pre></div>
@@ -311,14 +314,14 @@
     </ul>
   </section>
 </main>
-<script src="js/test-image.js?v=20261208"></script>
-<script src="js/glossary-data.js?v=20261208"></script>
-<script src="js/core.js?v=20261208"></script>
-<script src="js/games.js?v=20261208"></script>
-<script src="js/morphology-images.js?v=20261208"></script>
-<script src="js/morphology.js?v=20261208"></script>
-<script src="js/diagram.js?v=20261208"></script>
-<script src="js/morph-anim.js?v=20261208"></script>
-<script src="js/pages/morphology.js?v=20261208"></script>
+<script src="js/test-image.js?v=20261209"></script>
+<script src="js/glossary-data.js?v=20261209"></script>
+<script src="js/core.js?v=20261209"></script>
+<script src="js/games.js?v=20261209"></script>
+<script src="js/morphology-images.js?v=20261209"></script>
+<script src="js/morphology.js?v=20261209"></script>
+<script src="js/diagram.js?v=20261209"></script>
+<script src="js/morph-anim.js?v=20261209"></script>
+<script src="js/pages/morphology.js?v=20261209"></script>
 </body>
 </html>
